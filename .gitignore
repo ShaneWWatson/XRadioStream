@@ -32,3 +32,6 @@ Thumbs.db
 # Captures and Logs
 captures/
 *.log
+
+# Signed release outputs
+/app/release/
