@@ -20,12 +20,17 @@ import kotlinx.coroutines.launch
 
 /**
  * A [MediaSessionService] responsible for background audio playback.
- * Uses ExoPlayer to stream audio from the configured server.
+ *
+ * Creates an [ExoPlayer] (with audio focus handling) wrapped in a [MediaSession]. Media3 uses
+ * the session to run the foreground media notification and lock screen controls. On creation
+ * it loads the saved [com.xradiostream.app.data.StreamConfig] and, if complete, prepares the
+ * stream URL so the UI can start playback.
  */
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
+    /** Builds the player and media session, then prepares the saved stream if there is one. */
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
@@ -62,10 +67,15 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Returns the single [MediaSession] to every controller, including system UI. */
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         return mediaSession
     }
 
+    /**
+     * Stops the service when the app is swiped away from recents, unless audio is playing.
+     * While playing, the service stays alive so the stream continues in the background.
+     */
     @OptIn(UnstableApi::class)
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
@@ -74,6 +84,7 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Releases the player and session. */
     override fun onDestroy() {
         mediaSession?.run {
             player.release()

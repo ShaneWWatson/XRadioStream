@@ -21,6 +21,9 @@ import kotlinx.coroutines.launch
 /**
  * Manages the navigation between the Setup and Main playback screens.
  *
+ * Shows nothing until the saved [com.xradiostream.app.data.StreamConfig] has loaded. It then
+ * starts on [Main] if a complete configuration exists, or on [Setup] otherwise.
+ *
  * @param mediaController The controller used to interact with the playback service.
  * @param onServiceConnect Callback to trigger the initial connection to the playback service.
  */

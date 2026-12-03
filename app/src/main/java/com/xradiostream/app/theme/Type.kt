@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/** Typography for [XRadioStreamTheme]. Only `bodyLarge` differs from the Material 3 defaults. */
 val Typography =
   Typography(
     bodyLarge =
