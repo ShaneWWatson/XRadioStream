@@ -19,6 +19,14 @@ private val LightColorScheme =
     tertiary = Pink40,
   )
 
+/**
+ * The app's Material 3 theme.
+ *
+ * @param darkTheme Whether to use the dark color scheme. Defaults to the system setting.
+ * @param dynamicColor Whether to use Material You wallpaper colors on Android 12+. When `false`,
+ * or on older versions, the fixed purple light and dark schemes are used.
+ * @param content The UI to theme.
+ */
 @Composable
 fun XRadioStreamTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),

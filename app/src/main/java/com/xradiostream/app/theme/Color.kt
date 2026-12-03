@@ -2,6 +2,7 @@ package com.xradiostream.app.theme
 
 import androidx.compose.ui.graphics.Color
 
+/** Theme colors. The `80` shades are used in dark mode and the `40` shades in light mode. */
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)
 val Pink80 = Color(0xFFEFB8C8)

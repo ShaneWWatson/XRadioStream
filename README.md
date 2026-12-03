@@ -6,12 +6,6 @@ and it keeps streaming in the background with lock screen and notification contr
 
 The app targets Android 17 (API 37) and is written in Kotlin with Jetpack Compose and Jetpack Media3.
 
-> [!WARNING]
-> **The repository is incomplete.** `AndroidManifest.xml` and `MainViewModel.kt` refer to
-> `MainActivity` and `PlaybackService`, but those source files (and the Compose screens and
-> DataStore code) have not been committed yet. Until they are pushed, a fresh clone will not build.
-> See [Project status](#project-status).
-
 ## Contents
 
 - [Features](#features)
@@ -25,7 +19,6 @@ The app targets Android 17 (API 37) and is written in Kotlin with Jetpack Compos
 - [Architecture](#architecture)
 - [Testing](#testing)
 - [Troubleshooting](#troubleshooting)
-- [Project status](#project-status)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -35,12 +28,16 @@ The app targets Android 17 (API 37) and is written in Kotlin with Jetpack Compos
 - **Background playback** through a `MediaSessionService` running as a media-playback foreground
   service, so audio keeps going with the screen off.
 - **System media controls** on the lock screen and in the notification shade.
-- **Configurable server**: host, port, mount point and protocol (HTTP or HTTPS).
-- **Now-playing metadata**: artist and title from the stream's ICY metadata.
-- **Persistent settings** stored with Jetpack DataStore (Preferences).
+- **Configurable server**: host, port, mount point and protocol (HTTP or HTTPS), with input
+  validation and a live preview of the final stream URL.
+- **Now-playing metadata**: title and artist from the stream's ICY metadata, when the server
+  sends it.
+- **Persistent settings** stored with Jetpack DataStore (Preferences). Settings saved by older
+  versions in EncryptedSharedPreferences are migrated automatically.
 - **Local network support** for servers on `localhost` or your LAN, using the Android 17
   loopback and local-network permissions.
-- **Material 3 UI** built with Jetpack Compose and Navigation 3.
+- **Material 3 UI** built with Jetpack Compose and Navigation 3, with an animated logo and
+  equalizer while playing.
 
 ## Tech stack
 
@@ -113,39 +110,48 @@ signing config that is not committed.
 
 ## Usage
 
-1. Launch the app. On first run it asks for your stream server details (see
-   [Configuration](#configuration)).
+1. Launch the app. On first run it shows the **Stream Setup** screen. Enter your server details
+   (see [Configuration](#configuration)) and tap **Start Listening**.
 2. Grant the notification permission (Android 13+) so playback controls can appear on the lock
    screen and in the notification shade.
 3. On Android 17+, grant the local network permission if your server is on your LAN or on the
    device itself.
-4. Tap **Play**. The status line shows the current state:
+4. Tap the round **Play** button. Tap it again to pause. The status line shows the current
+   state:
 
    | Status | Meaning |
    | --- | --- |
-   | Ready to Play | Connected to the playback service, not playing yet |
-   | Buffering stream… | Connecting or refilling the buffer |
+   | Disconnected | The app is not connected to the playback service (the Play button is disabled) |
+   | Ready to Play | Connected, but the stream is not loaded yet |
+   | Buffering stream… | Connecting to the server or refilling the buffer |
    | Playing Live | Audio is playing |
-   | Paused | Playback paused by you |
+   | Paused | The stream is loaded but not playing |
    | Stream Ended | The server closed the stream |
-   | Disconnected | The app is not connected to the playback service |
 
 5. Leave the app or lock the screen. Playback continues, and you can pause or resume from the
-   notification or lock screen.
+   notification or lock screen. Swiping the app away from recents keeps the stream playing; if
+   it was paused, the service stops.
+6. To change servers, tap the **gear icon** (Change Server) at the top of the main screen. Saving
+   stops the current stream and loads the new one.
 
 ## Configuration
 
 The stream URL is built from four values you enter in the app:
 
-| Field | Example | Notes |
+| Field | Example | Rules |
 | --- | --- | --- |
-| Protocol | `https` | `http` or `https`. The app warns you when you choose `http`. |
-| Host | `radio.example.com` or `192.168.1.50` | Domain or IP address. The input is validated. |
-| Port | `8000` | Icecast's default is 8000. |
-| Mount point | `/stream` | The path of the stream on the server. |
+| Protocol | HTTPS | HTTP (the default) or HTTPS. A warning is shown while HTTP is selected. |
+| Stream address | `radio.example.com`, `192.168.1.50` | A domain name with a letter TLD, an IPv4 address, or `localhost`. |
+| Port | `8000` | A number from 1 to 65535. Icecast's default is 8000. |
+| Mount point / path | `stream` | Required. Defaults to `stream`. A leading `/` is optional. |
 
-Those combine to a URL such as `https://radio.example.com:8000/stream`. The values are saved with
-DataStore, so you only enter them once.
+Those combine to a URL such as `https://radio.example.com:8000/stream`, which the setup screen
+previews once every field is valid. The values are saved with DataStore in a file named
+`stream_config`, so you only enter them once.
+
+> [!NOTE]
+> Host validation does not accept single-word LAN names (such as `myserver`) or IPv6 addresses.
+> Use the server's IPv4 address or a dotted name such as `nas.local` instead.
 
 ### Cleartext (HTTP) traffic
 
@@ -189,12 +195,20 @@ XRadioStream/
 │   └── src/main/
 │       ├── AndroidManifest.xml          Permissions, activity and playback service
 │       ├── java/com/xradiostream/app/
+│       │   ├── MainActivity.kt          Entry point, permissions, service lifecycle
 │       │   ├── MainViewModel.kt         Connects the UI to PlaybackService
-│       │   ├── MainActivity.kt          (not committed yet) Entry point and permissions
-│       │   └── PlaybackService.kt       (not committed yet) Media3 session service
+│       │   ├── PlaybackService.kt       Media3 session service with ExoPlayer
+│       │   ├── Navigation.kt            Navigation 3 graph (Setup and Main screens)
+│       │   ├── NavigationKeys.kt        Navigation destinations
+│       │   ├── data/StreamConfig.kt     StreamConfig model and DataStore persistence
+│       │   ├── theme/                   Material 3 colors, typography and theme
+│       │   └── ui/
+│       │       ├── main/MainScreen.kt   Playback screen
+│       │       └── setup/SetupScreen.kt Server setup screen
 │       └── res/
 │           ├── values/strings.xml       UI and status strings
 │           └── xml/                     Network security, backup and data rules
+│   └── src/androidTest/                 Instrumented Compose UI tests
 ├── gradle/
 │   ├── libs.versions.toml               Version catalog (all dependency versions)
 │   └── wrapper/                         Gradle wrapper
@@ -208,13 +222,14 @@ XRadioStream/
 ## Architecture
 
 ```text
- MainActivity (Compose UI)
-        │ observes
-        ▼
- MainViewModel ──── MediaController ───▶ PlaybackService (MediaSessionService)
-                     (async connect)             │
-                                                 ▼
-                                         ExoPlayer ──▶ HTTP/HTTPS stream
+ MainActivity ──▶ MainNavigation ──▶ SetupScreen / MainScreen
+      │                 │
+      │                 └── reads/writes ──▶ StreamConfigStore (DataStore)
+      ▼                                             ▲
+ MainViewModel ── MediaController ──▶ PlaybackService ┘ (reads saved URL on start)
+                  (async connect)          │
+                                           ▼
+                                   ExoPlayer ──▶ HTTP/HTTPS stream
 ```
 
 - **`PlaybackService`** owns the `ExoPlayer` and the `MediaSession`. Because it is a
@@ -222,13 +237,19 @@ XRadioStream/
 - **`MainViewModel`** builds a `MediaController` for the service asynchronously and exposes it as
   Compose state. It is `null` until the connection completes, and it is released when the activity
   stops or the ViewModel is cleared.
-- **`MainActivity`** hosts the Compose UI, asks for runtime permissions, and calls
-  `connectToService` / `releaseController` around its lifecycle.
+- **`MainActivity`** hosts the Compose UI, asks for runtime permissions, connects to the service
+  in `onStart` (only when a stream is configured) and releases the controller in `onStop`.
+- **`MainNavigation`** waits for the saved settings to load, then opens `MainScreen` if a stream
+  is configured or `SetupScreen` if not. After the first setup it triggers the service
+  connection; after later edits it swaps the media item on the existing controller.
+- **`StreamConfigStore`** reads and writes `StreamConfig` (protocol, host, port, mount path) in
+  DataStore, and migrates settings from the legacy EncryptedSharedPreferences file once.
 
 ## Testing
 
-Test dependencies (JUnit 4, coroutines-test, AndroidX Test, Espresso, Compose UI test) are already
-declared, but there are no test sources yet.
+Test dependencies (JUnit 4, coroutines-test, AndroidX Test, Espresso, Compose UI test) are
+declared. Right now there is one instrumented Compose test, `MainScreenTest`, and no local unit
+tests.
 
 ```bash
 ./gradlew test                   # local unit tests (app/src/test)
@@ -238,28 +259,17 @@ declared, but there are no test sources yet.
 
 ## Troubleshooting
 
-- **`Unresolved reference: PlaybackService` or `MainActivity` not found.** The source files are
-  not in the repository yet. See [Project status](#project-status).
 - **`SDK location not found`.** Create `local.properties` with `sdk.dir=...` (see
   [Getting started](#getting-started)).
 - **Gradle cannot find AGP 9.3.0-rc01.** Update Android Studio to a version that supports it, or
   check that the Google Maven repository is reachable.
+- **"Enter a valid host or IP address" for a LAN server.** Use its IPv4 address; single-word
+  host names and IPv6 are not accepted (see [Configuration](#configuration)).
 - **A LAN or localhost server will not connect on Android 17.** Check that the local network
   permission was granted in **Settings > Apps > XRadioStream > Permissions**.
 - **No lock screen controls.** Grant the notification permission (Android 13+).
 - **HTTP stream fails.** Confirm the server URL in a desktop browser or VLC first, then check the
   cleartext settings described under [Configuration](#configuration).
-
-## Project status
-
-The committed code is a partial snapshot of the app. These files are referenced but missing:
-
-- `app/src/main/java/com/xradiostream/app/MainActivity.kt`
-- `app/src/main/java/com/xradiostream/app/PlaybackService.kt`
-- The Compose screens, navigation and DataStore settings code described above
-
-Once they are committed, this README's feature list and architecture section should be checked
-against them.
 
 ## Contributing
 
