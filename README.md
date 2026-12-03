@@ -46,27 +46,28 @@ source of truth.
 
 | Area | Library | Version |
 | --- | --- | --- |
-| Language | Kotlin | 2.4.0 |
-| Build | Android Gradle Plugin | 9.3.0-rc01 |
-| Build | Gradle wrapper | 9.6.0 |
-| UI | Jetpack Compose BOM (Material 3) | 2026.06.00 |
-| Navigation | Navigation 3 | 1.1.3 |
-| Media | Media3 (ExoPlayer, Session) | 1.10.1 |
-| Storage | DataStore Preferences | 1.2.1 |
+| Language | Kotlin | 2.5.0 |
+| Build | Android Gradle Plugin | 9.5.3 |
+| Build | Gradle wrapper | 9.9.3 |
+| UI | Jetpack Compose BOM (Material 3) | 2026.12.00 |
+| Navigation | Navigation 3 | 1.2.2 |
+| Media | Media3 (ExoPlayer, Session) | 1.11.1 |
+| Storage | DataStore Preferences | 1.3.0 |
 | Security | AndroidX Security Crypto | 1.1.0 |
-| Lifecycle | AndroidX Lifecycle | 2.11.0 |
+| Lifecycle | AndroidX Lifecycle | 2.11.1 |
 
 | SDK setting | Value |
 | --- | --- |
 | `minSdk` | 24 (Android 7.0) |
-| `targetSdk` / `compileSdk` | 37 (Android 17) |
+| `targetSdk` | 37 (Android 17) |
+| `compileSdk` | 37, minor API level 2 (needed by the Compose BOM) |
 | Java / JVM toolchain | 17 |
 
 ## Requirements
 
-- **Android Studio** with support for AGP 9.3 (a current Canary or Beta build may be needed
-  while AGP 9.3 is a release candidate).
-- **Android SDK Platform 37** installed through the SDK Manager.
+- **Android Studio** with support for AGP 9.5.
+- **Android SDK Platform 37.2** (API 37, minor level 2) installed through the SDK Manager.
+  The Compose BOM needs it to compile.
 - **JDK 17**. Gradle can download one automatically through the Foojay toolchain resolver
   configured in `settings.gradle.kts`.
 - An Android 7.0+ device or emulator. Android 17 is needed to exercise the local-network
@@ -261,7 +262,7 @@ tests.
 
 - **`SDK location not found`.** Create `local.properties` with `sdk.dir=...` (see
   [Getting started](#getting-started)).
-- **Gradle cannot find AGP 9.3.0-rc01.** Update Android Studio to a version that supports it, or
+- **Gradle cannot find AGP 9.5.3.** Update Android Studio to a version that supports it, or
   check that the Google Maven repository is reachable.
 - **"Enter a valid host or IP address" for a LAN server.** Use its IPv4 address; single-word
   host names and IPv6 are not accepted (see [Configuration](#configuration)).
