@@ -64,8 +64,10 @@ fun DependencyResolveDetails.applySecurityPins() {
             module.name.startsWith("netty-") &&
             !module.name.startsWith("netty-tcnative") &&
             version.startsWith("4.1.") -> patchedNetty
+
         // Bouncy Castle (bcprov, bcpkix, bcutil) kept on one aligned version.
         module.group == "org.bouncycastle" && module.name.endsWith("-jdk18on") -> patchedBouncyCastle
+
         else -> return
     }
     if (isOlderThan(version, target)) {

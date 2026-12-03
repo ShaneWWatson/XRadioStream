@@ -1,0 +1,31 @@
+# EditorConfig: https://editorconfig.org
+# Read by Android Studio, ktlint (through Spotless) and most editors.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+# Android Kotlin style guide: https://developer.android.com/kotlin/style-guide
+ktlint_code_style = android_studio
+max_line_length = 120
+# Composable functions are named in PascalCase by convention.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Trailing commas give cleaner diffs when arguments are added or reordered.
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+
+[*.{yml,yaml,toml,json}]
+indent_size = 2
+
+[*.md]
+# Two trailing spaces are a line break in Markdown.
+trim_trailing_whitespace = false
+
+[*.bat]
+end_of_line = crlf

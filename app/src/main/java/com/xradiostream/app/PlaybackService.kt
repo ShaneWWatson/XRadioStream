@@ -58,7 +58,7 @@ class PlaybackService : MediaSessionService() {
                         MediaMetadata.Builder()
                             .setTitle(getString(R.string.stream_title))
                             .setArtist(getString(R.string.stream_artist))
-                            .build()
+                            .build(),
                     )
                     .build()
                 player.setMediaItem(mediaItem)
@@ -68,9 +68,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** Returns the single [MediaSession] to every controller, including system UI. */
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        return mediaSession
-    }
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     /**
      * Stops the service when the app is swiped away from recents, unless audio is playing.

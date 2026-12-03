@@ -175,6 +175,34 @@ consider restricting cleartext to specific domains:
 `android:allowBackup` is `false`, so app settings are not included in Android cloud backups or
 device-to-device transfers.
 
+## Development
+
+### Code style
+
+Kotlin code follows the [Android Kotlin style guide](https://developer.android.com/kotlin/style-guide),
+checked by [ktlint](https://pinterest.github.io/ktlint/) through
+[Spotless](https://github.com/diffplug/spotless). Editor settings live in `.editorconfig`, which
+Android Studio picks up automatically.
+
+```bash
+./gradlew spotlessApply   # fix formatting
+./gradlew spotlessCheck   # check formatting without changing files
+```
+
+### Lint, build and test
+
+```bash
+./gradlew lintDebug          # Android Lint (report: app/build/reports/lint-results-debug.html)
+./gradlew assembleDebug      # build the debug APK
+./gradlew testDebugUnitTest  # run unit tests
+```
+
+### Continuous integration
+
+Every pull request and every push to `main` runs the [CI workflow](.github/workflows/ci.yml): formatting
+check, Android Lint, debug build and unit tests. [Dependabot](.github/dependabot.yml) opens weekly pull
+requests for outdated Gradle dependencies and GitHub Actions.
+
 ## Permissions
 
 | Permission | Why it is needed |

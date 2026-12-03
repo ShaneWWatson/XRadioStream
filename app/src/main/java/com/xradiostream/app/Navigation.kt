@@ -2,7 +2,10 @@ package com.xradiostream.app
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -67,16 +70,16 @@ fun MainNavigation(mediaController: MediaController?, onServiceConnect: () -> Un
                                 backStack.removeLastOrNull()
                             }
                         }
-                    }
+                    },
                 )
             }
             entry<Main> {
                 MainScreen(
                     mediaController = mediaController,
                     onOpenSetup = { backStack.add(Setup(isInitialSetup = false)) },
-                    modifier = Modifier.safeDrawingPadding().padding(16.dp)
+                    modifier = Modifier.safeDrawingPadding().padding(16.dp),
                 )
             }
-        }
+        },
     )
 }

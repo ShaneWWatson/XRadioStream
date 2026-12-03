@@ -32,12 +32,14 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     private val permissionsLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { permissions ->
         val notificationsGranted = permissions[Manifest.permission.POST_NOTIFICATIONS] ?: true
         val localNetworkGranted = if (Build.VERSION.SDK_INT >= 37) {
             permissions["android.permission.ACCESS_LOCAL_NETWORK"] ?: true
-        } else true
+        } else {
+            true
+        }
 
         if (!notificationsGranted) {
             Toast.makeText(this, getString(R.string.perm_notification_needed), Toast.LENGTH_LONG).show()
@@ -57,11 +59,11 @@ class MainActivity : ComponentActivity() {
             XRadioStreamTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = MaterialTheme.colorScheme.background,
                 ) {
                     MainNavigation(
                         mediaController = viewModel.mediaController,
-                        onServiceConnect = { viewModel.connectToService(this) }
+                        onServiceConnect = { viewModel.connectToService(this) },
                     )
                 }
             }
@@ -76,7 +78,9 @@ class MainActivity : ComponentActivity() {
         val permissionsToRequest = mutableListOf<String>()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
                 permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
             }
         }

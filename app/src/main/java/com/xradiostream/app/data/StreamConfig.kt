@@ -4,15 +4,19 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.io.IOException
 
 /**
  * Configuration for an audio stream.
@@ -30,7 +34,7 @@ data class StreamConfig(
     val useHttps: Boolean = false,
     val host: String = "",
     val port: String = "",
-    val mountPath: String = "stream"
+    val mountPath: String = "stream",
 ) {
     /**
      * The fully constructed URL for the stream, in the form `scheme://host:port/path`.
@@ -65,14 +69,13 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     produceMigrations = { context ->
         listOf(
             object : DataMigration<Preferences> {
-                override suspend fun shouldMigrate(currentData: Preferences): Boolean {
-                    return currentData[KEY_MIGRATED] != true
-                }
+                override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+                    currentData[KEY_MIGRATED] != true
 
                 override suspend fun migrate(currentData: Preferences): Preferences {
                     val mutablePrefs = currentData.toMutablePreferences()
                     mutablePrefs[KEY_MIGRATED] = true
-                    
+
                     try {
                         val prefs = getLegacyPrefs(context)
                         if (prefs.contains("host")) {
@@ -103,12 +106,12 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
                         "stream_config_secure",
                         masterKey,
                         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+                        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
                     )
                 }
-            }
+            },
         )
-    }
+    },
 )
 
 /**
@@ -124,24 +127,22 @@ object StreamConfigStore {
      *
      * @param context Any context; the application DataStore is used.
      */
-    fun load(context: Context): Flow<StreamConfig> {
-        return context.dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
+    fun load(context: Context): Flow<StreamConfig> = context.dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
             }
-            .map { preferences ->
-                StreamConfig(
-                    useHttps = preferences[KEY_USE_HTTPS] ?: false,
-                    host = preferences[KEY_HOST] ?: "",
-                    port = preferences[KEY_PORT] ?: "",
-                    mountPath = preferences[KEY_MOUNT_PATH] ?: "stream"
-                )
-            }
-    }
+        }
+        .map { preferences ->
+            StreamConfig(
+                useHttps = preferences[KEY_USE_HTTPS] ?: false,
+                host = preferences[KEY_HOST] ?: "",
+                port = preferences[KEY_PORT] ?: "",
+                mountPath = preferences[KEY_MOUNT_PATH] ?: "stream",
+            )
+        }
 
     /**
      * Saves [config] to [DataStore], replacing the previous values.
@@ -165,7 +166,5 @@ object StreamConfigStore {
      *
      * @param context Any context; the application DataStore is used.
      */
-    suspend fun isConfigured(context: Context): Boolean {
-        return load(context).map { it.isComplete }.first()
-    }
+    suspend fun isConfigured(context: Context): Boolean = load(context).map { it.isComplete }.first()
 }
