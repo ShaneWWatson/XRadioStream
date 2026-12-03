@@ -53,7 +53,7 @@ class PlaybackService : MediaSessionService() {
                         MediaMetadata.Builder()
                             .setTitle(getString(R.string.stream_title))
                             .setArtist(getString(R.string.stream_artist))
-                            .build()
+                            .build(),
                     )
                     .build()
                 player.setMediaItem(mediaItem)
@@ -62,9 +62,7 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        return mediaSession
-    }
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     @OptIn(UnstableApi::class)
     override fun onTaskRemoved(rootIntent: Intent?) {

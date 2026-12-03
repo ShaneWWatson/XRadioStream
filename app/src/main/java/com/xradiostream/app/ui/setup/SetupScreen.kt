@@ -55,10 +55,7 @@ import com.xradiostream.app.theme.XRadioStreamTheme
  * @param onSave Callback triggered when the user saves a valid configuration.
  */
 @Composable
-fun SetupScreen(
-    initial: StreamConfig = StreamConfig(),
-    onSave: (StreamConfig) -> Unit
-) {
+fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -> Unit) {
     var useHttps by remember { mutableStateOf(initial.useHttps) }
     var host by remember { mutableStateOf(initial.host) }
     var port by remember { mutableStateOf(initial.port) }
@@ -69,15 +66,19 @@ fun SetupScreen(
     val focusManager = LocalFocusManager.current
 
     val portValid = port.toIntOrNull()?.let { it in 1..65535 } ?: false
-    val hostRegex = remember { 
-        Regex("^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}|(?:\\d{1,3}\\.){3}\\d{1,3}|localhost$") 
+    val hostRegex = remember {
+        Regex(
+            "^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}|(?:\\d{1,3}\\.){3}\\d{1,3}|localhost$",
+        )
     }
     val hostValid = host.isNotBlank() && hostRegex.matches(host.trim())
-    
+
     val previewUrl = if (hostValid && portValid && mountPath.isNotBlank()) {
         val cleanPath = mountPath.removePrefix("/")
         "${if (useHttps) "https" else "http"}://$host:$port/$cleanPath"
-    } else null
+    } else {
+        null
+    }
 
     val attemptSave = {
         focusManager.clearFocus()
@@ -85,12 +86,14 @@ fun SetupScreen(
         showPortError = !portValid
         showMountError = mountPath.isBlank()
         if (!showHostError && !showPortError && !showMountError) {
-            onSave(StreamConfig(
-                useHttps = useHttps,
-                host = host.trim(),
-                port = port.trim(),
-                mountPath = mountPath.trim()
-            ))
+            onSave(
+                StreamConfig(
+                    useHttps = useHttps,
+                    host = host.trim(),
+                    port = port.trim(),
+                    mountPath = mountPath.trim(),
+                ),
+            )
         }
     }
 
@@ -102,11 +105,11 @@ fun SetupScreen(
                     colors = listOf(
                         Color(0xFF0F172A),
                         Color(0xFF1E1B4B),
-                        Color(0xFF020617)
-                    )
-                )
+                        Color(0xFF020617),
+                    ),
+                ),
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
@@ -114,35 +117,35 @@ fun SetupScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = stringResource(id = R.string.app_name),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
-                    letterSpacing = 1.5.sp
+                    letterSpacing = 1.5.sp,
                 )
                 Text(
                     text = "STREAM SETUP",
                     fontSize = 12.sp,
                     color = Color(0xFF94A3B8),
-                    letterSpacing = 2.sp
+                    letterSpacing = 2.sp,
                 )
             }
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color(0xFF1E293B),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     // Protocol toggle
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,14 +153,14 @@ fun SetupScreen(
                             text = "PROTOCOL",
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B)
+                            color = Color(0xFF64748B),
                         )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(8.dp))
+                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(8.dp)),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -165,22 +168,22 @@ fun SetupScreen(
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .background(
-                                        if (!useHttps) Color(0xFF4F46E5) else Color.Transparent
+                                        if (!useHttps) Color(0xFF4F46E5) else Color.Transparent,
                                     )
-                                    .clickable { useHttps = false }
+                                    .clickable { useHttps = false },
                             ) {
                                 Text(
                                     text = "HTTP",
                                     color = Color.White,
                                     fontWeight = if (!useHttps) FontWeight.SemiBold else FontWeight.Normal,
-                                    fontSize = 14.sp
+                                    fontSize = 14.sp,
                                 )
                             }
                             Box(
                                 modifier = Modifier
                                     .width(1.dp)
                                     .fillMaxHeight()
-                                    .background(Color(0xFF334155))
+                                    .background(Color(0xFF334155)),
                             )
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -188,36 +191,36 @@ fun SetupScreen(
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .background(
-                                        if (useHttps) Color(0xFF4F46E5) else Color.Transparent
+                                        if (useHttps) Color(0xFF4F46E5) else Color.Transparent,
                                     )
-                                    .clickable { useHttps = true }
+                                    .clickable { useHttps = true },
                             ) {
                                 Text(
                                     text = "HTTPS",
                                     color = Color.White,
                                     fontWeight = if (useHttps) FontWeight.SemiBold else FontWeight.Normal,
-                                    fontSize = 14.sp
+                                    fontSize = 14.sp,
                                 )
                             }
                         }
-                        
+
                         AnimatedVisibility(visible = !useHttps) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = "⚠️",
-                                    fontSize = 14.sp
+                                    fontSize = 14.sp,
                                 )
                                 Text(
                                     text = "Insecure connection. Use HTTPS if supported by your provider.",
                                     color = Color(0xFFFACC15),
                                     fontSize = 12.sp,
-                                    lineHeight = 16.sp
+                                    lineHeight = 16.sp,
                                 )
                             }
                         }
@@ -229,7 +232,7 @@ fun SetupScreen(
                             text = "STREAM ADDRESS",
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B)
+                            color = Color(0xFF64748B),
                         )
                         OutlinedTextField(
                             value = host,
@@ -241,14 +244,16 @@ fun SetupScreen(
                             isError = showHostError,
                             supportingText = if (showHostError) {
                                 { Text("Enter a valid host or IP address", color = Color(0xFFEF4444)) }
-                            } else null,
+                            } else {
+                                null
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Next
+                                imeAction = ImeAction.Next,
                             ),
                             colors = outlinedFieldColors(),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
@@ -258,7 +263,7 @@ fun SetupScreen(
                             text = "PORT",
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B)
+                            color = Color(0xFF64748B),
                         )
                         OutlinedTextField(
                             value = port,
@@ -270,14 +275,16 @@ fun SetupScreen(
                             isError = showPortError,
                             supportingText = if (showPortError) {
                                 { Text("Enter a valid port (1–65535)", color = Color(0xFFEF4444)) }
-                            } else null,
+                            } else {
+                                null
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Next
+                                imeAction = ImeAction.Next,
                             ),
                             colors = outlinedFieldColors(),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
@@ -287,7 +294,7 @@ fun SetupScreen(
                             text = "MOUNT POINT / PATH",
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B)
+                            color = Color(0xFF64748B),
                         )
                         OutlinedTextField(
                             value = mountPath,
@@ -299,15 +306,17 @@ fun SetupScreen(
                             isError = showMountError,
                             supportingText = if (showMountError) {
                                 { Text("Path is required", color = Color(0xFFEF4444)) }
-                            } else null,
+                            } else {
+                                null
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Text,
-                                imeAction = ImeAction.Done
+                                imeAction = ImeAction.Done,
                             ),
                             keyboardActions = KeyboardActions(onDone = { attemptSave() }),
                             colors = outlinedFieldColors(),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
@@ -316,23 +325,23 @@ fun SetupScreen(
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = Color(0xFF0F172A),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
                                     text = "STREAM URL PREVIEW",
                                     fontSize = 10.sp,
                                     letterSpacing = 1.sp,
-                                    color = Color(0xFF64748B)
+                                    color = Color(0xFF64748B),
                                 )
                                 Text(
                                     text = previewUrl ?: "",
                                     color = Color(0xFF818CF8),
                                     fontSize = 13.sp,
-                                    fontFamily = FontFamily.Monospace
+                                    fontFamily = FontFamily.Monospace,
                                 )
                             }
                         }
@@ -343,21 +352,26 @@ fun SetupScreen(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(8.dp, RoundedCornerShape(12.dp), spotColor = Color(0xFF6366F1), ambientColor = Color(0xFF6366F1))
+                            .shadow(
+                                8.dp,
+                                RoundedCornerShape(12.dp),
+                                spotColor = Color(0xFF6366F1),
+                                ambientColor = Color(0xFF6366F1),
+                            )
                             .clip(RoundedCornerShape(12.dp))
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFF818CF8), Color(0xFF4F46E5))
-                                )
+                                    colors = listOf(Color(0xFF818CF8), Color(0xFF4F46E5)),
+                                ),
                             )
                             .clickable { attemptSave() }
-                            .padding(vertical = 16.dp)
+                            .padding(vertical = 16.dp),
                     ) {
                         Text(
                             text = "Start Listening",
                             color = Color.White,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
@@ -379,7 +393,7 @@ private fun outlinedFieldColors() = OutlinedTextFieldDefaults.colors(
     cursorColor = Color(0xFF6366F1),
     focusedContainerColor = Color(0xFF0F172A),
     unfocusedContainerColor = Color(0xFF0F172A),
-    errorContainerColor = Color(0xFF0F172A)
+    errorContainerColor = Color(0xFF0F172A),
 )
 
 @Preview(showBackground = true)

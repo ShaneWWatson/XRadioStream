@@ -9,15 +9,15 @@ import org.junit.Test
 
 class MainScreenTest {
 
-  @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-  @Before
-  fun setup() {
-    composeTestRule.setContent { MainScreen(mediaController = null) }
-  }
+    @Before
+    fun setup() {
+        composeTestRule.setContent { MainScreen(mediaController = null) }
+    }
 
-  @Test
-  fun appName_exists() {
-    composeTestRule.onNodeWithText("XRadioStream").assertExists()
-  }
+    @Test
+    fun appName_exists() {
+        composeTestRule.onNodeWithText("XRadioStream").assertExists()
+    }
 }
