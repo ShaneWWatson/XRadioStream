@@ -33,16 +33,17 @@ rootProject.name = "XRadioStream"
 include(":app")
 
 // ---------------------------------------------------------------------------
-// Security pins for transitive build-tool dependencies.
+// Security pins for vulnerable transitive dependencies.
 //
-// The Android Gradle Plugin and its tooling (lint, test platform, gRPC) pull in
-// Netty and Bouncy Castle versions with known vulnerabilities (Dependabot
+// The Android Gradle Plugin, its tooling (lint, test platform, gRPC) and Media3 pull in
+// Netty, Bouncy Castle and Guava versions with known vulnerabilities (Dependabot
 // alerts). These rules raise them to patched releases for every project's
 // plugin classpath and configurations. A pin only ever raises a version; it
 // never downgrades one that is already newer.
 // ---------------------------------------------------------------------------
 val patchedNetty = "4.1.141.Final"
 val patchedBouncyCastle = "1.87"
+val patchedGuava = "33.7.2"
 
 fun isOlderThan(current: String, target: String): Boolean {
     val a = Regex("\\d+").findAll(current).map { it.value.toInt() }.toList()
@@ -67,6 +68,11 @@ fun DependencyResolveDetails.applySecurityPins() {
 
         // Bouncy Castle (bcprov, bcpkix, bcutil) kept on one aligned version.
         module.group == "org.bouncycastle" && module.name.endsWith("-jdk18on") -> patchedBouncyCastle
+
+        // Guava: keep the requested flavor (-android or -jre).
+        module.group == "com.google.guava" && module.name == "guava" &&
+            (version.endsWith("-android") || version.endsWith("-jre")) ->
+            "$patchedGuava-${version.substringAfterLast('-')}"
 
         else -> return
     }
