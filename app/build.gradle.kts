@@ -6,7 +6,13 @@ plugins {
 
 android {
     namespace = "com.xradiostream.app"
-    compileSdk = 37
+    // Compose BOM 2026.12.00 needs compileSdk 37.1 or later. targetSdk stays at 37.
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
     defaultConfig {
         applicationId = "com.xradiostream.app"
         minSdk = 24
