@@ -18,60 +18,60 @@ import com.google.common.util.concurrent.ListenableFuture
  */
 class MainViewModel : ViewModel() {
 
-	companion object {
-		private const val TAG = "MainViewModel"
-	}
+    companion object {
+        private const val TAG = "MainViewModel"
+    }
 
-	private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
 
-	/**
-	 * The [MediaController] used to interact with the playback service.
-	 * This is null until the service is connected.
-	 */
-	var mediaController by mutableStateOf<MediaController?>(null)
-		private set
+    /**
+     * The [MediaController] used to interact with the playback service.
+     * This is null until the service is connected.
+     */
+    var mediaController by mutableStateOf<MediaController?>(null)
+        private set
 
-	/**
-	 * Establishes a connection to the [PlaybackService].
-	 */
-	fun connectToService(context: Context) {
-		if (controllerFuture != null) return
+    /**
+     * Establishes a connection to the [PlaybackService].
+     */
+    fun connectToService(context: Context) {
+        if (controllerFuture != null) return
 
-		val sessionToken =
-			SessionToken(context, ComponentName(context, PlaybackService::class.java))
-		val future = MediaController.Builder(context, sessionToken).buildAsync()
+        val sessionToken =
+            SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, sessionToken).buildAsync()
 
-		controllerFuture = future
-		future.addListener(
-			{
-				try {
-					mediaController = future.get()
-				} catch (e: Exception) {
-					Log.e(TAG, "Failed to connect to PlaybackService", e)
-					// Clean up the future on failure to allow for retry attempts
-					MediaController.releaseFuture(future)
-					controllerFuture = null
-				}
-			},
-			ContextCompat.getMainExecutor(context),
-		                  )
-	}
+        controllerFuture = future
+        future.addListener(
+            {
+                try {
+                    mediaController = future.get()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to connect to PlaybackService", e)
+                    // Clean up the future on failure to allow for retry attempts
+                    MediaController.releaseFuture(future)
+                    controllerFuture = null
+                }
+            },
+            ContextCompat.getMainExecutor(context),
+        )
+    }
 
-	/**
-	 * Disconnects from the [PlaybackService] and releases the controller.
-	 */
-	fun releaseController() {
-		controllerFuture?.let { future ->
-			MediaController.releaseFuture(future)
-			controllerFuture = null
-			mediaController = null
-		}
-	}
+    /**
+     * Disconnects from the [PlaybackService] and releases the controller.
+     */
+    fun releaseController() {
+        controllerFuture?.let { future ->
+            MediaController.releaseFuture(future)
+            controllerFuture = null
+            mediaController = null
+        }
+    }
 
-	override fun onCleared() {
-		super.onCleared()
-		// Although the controller is usually released in Activity.onStop,
-		// we release it here as a fallback.
-		releaseController()
-	}
+    override fun onCleared() {
+        super.onCleared()
+        // Although the controller is usually released in Activity.onStop,
+        // we release it here as a fallback.
+        releaseController()
+    }
 }

@@ -22,14 +22,12 @@ listening experience and is fully optimized for the latest Android 17 (API 37) f
 
 ## Architecture & Technologies
 
-- **Language**: 100% Kotlin (Version 2.4.0)
+- **Language**: 100% Kotlin (Version 2.5.0)
 - **Target SDK**: Android 17 (API 37)
 - **UI Framework**: Jetpack Compose (Material 3)
 - **Media Engine**: [Jetpack Media3](https://developer.android.com/guide/topics/media/media3) (ExoPlayer & MediaSession)
 - **Navigation**: Navigation3 for Compose
-- **Storage
-  **: [Jetpack DataStore](https://developer.android.com/topic/libraries/architecture/datastore) (
-  Preferences)
+- **Storage**: [Jetpack DataStore](https://developer.android.com/topic/libraries/architecture/datastore) (Preferences)
 - **Service**: `MediaSessionService` for managing background audio sessions.
 
 ## Getting Started
@@ -55,6 +53,34 @@ listening experience and is fully optimized for the latest Android 17 (API 37) f
     - **Mount Point**: The specific path for your stream (e.g., /stream).
     - **Protocol**: Choose between HTTP or HTTPS (with security warnings for insecure connections).
 4. **Play**: Once configured, tap the Play button on the main screen to start the live stream.
+
+## Development
+
+### Code style
+
+Kotlin code follows the [Android Kotlin style guide](https://developer.android.com/kotlin/style-guide),
+checked by [ktlint](https://pinterest.github.io/ktlint/) through
+[Spotless](https://github.com/diffplug/spotless). Editor settings live in `.editorconfig`, which
+Android Studio picks up automatically.
+
+```bash
+./gradlew spotlessApply   # fix formatting
+./gradlew spotlessCheck   # check formatting without changing files
+```
+
+### Lint, build and test
+
+```bash
+./gradlew lintDebug          # Android Lint (report: app/build/reports/lint-results-debug.html)
+./gradlew assembleDebug      # build the debug APK
+./gradlew testDebugUnitTest  # run unit tests
+```
+
+### Continuous integration
+
+Every pull request and every push to `main` runs the [CI workflow](.github/workflows/ci.yml): formatting
+check, Android Lint, debug build and unit tests. [Dependabot](.github/dependabot.yml) opens weekly pull
+requests for outdated Gradle dependencies and GitHub Actions.
 
 ## Permissions
 
