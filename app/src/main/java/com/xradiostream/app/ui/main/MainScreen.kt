@@ -70,6 +70,11 @@ import kotlin.random.Random
  * Displays the current stream status, metadata (title/artist), and playback controls.
  * Includes an animated logo and equalizer that react to the playback state.
  *
+ * The title and artist come from the player's [MediaMetadata]. They start as the default
+ * strings set by [com.xradiostream.app.PlaybackService] and update when the stream sends
+ * ICY metadata. When [mediaController] is `null` the screen shows "Disconnected" and the play
+ * button is disabled.
+ *
  * @param mediaController The controller used to interact with the playback service.
  * @param onOpenSetup Callback to navigate to the setup/configuration screen.
  * @param modifier Modifier to be applied to the root layout.
@@ -397,6 +402,7 @@ fun AnimatedEqualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+/** Android Studio preview of [MainScreen] in its disconnected state. */
 @Preview(showBackground = true)
 @Composable
 fun MainScreenPreview() {

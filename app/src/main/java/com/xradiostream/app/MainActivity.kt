@@ -22,7 +22,10 @@ import kotlinx.coroutines.launch
 
 /**
  * The main entry point for the application.
- * Manages the UI lifecycle, permissions, and the connection to [PlaybackService].
+ *
+ * Hosts the Compose UI ([MainNavigation]), requests runtime permissions (notifications on
+ * Android 13+, local network on Android 17+), and ties the [MainViewModel] connection to
+ * [PlaybackService] to the activity's start and stop.
  */
 class MainActivity : ComponentActivity() {
 
@@ -67,6 +70,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Requests any runtime permissions not yet granted: `POST_NOTIFICATIONS` (API 33+) and
+     * `ACCESS_LOCAL_NETWORK` (API 37+). Denials show a toast but do not block the app.
+     */
     private fun checkAndRequestPermissions() {
         val permissionsToRequest = mutableListOf<String>()
 
@@ -90,6 +97,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Connects to [PlaybackService] if a stream has already been configured. */
     override fun onStart() {
         super.onStart()
         // Connect only if the stream is already configured
@@ -100,6 +108,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Releases the controller. Playback continues in the service. */
     override fun onStop() {
         viewModel.releaseController()
         super.onStop()

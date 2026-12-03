@@ -49,7 +49,14 @@ import com.xradiostream.app.theme.XRadioStreamTheme
 
 /**
  * A screen that allows the user to configure the radio stream settings.
- * Includes validation for the host and port, and provides a preview of the final URL.
+ *
+ * Validation runs when the user saves:
+ * - host must be a domain name with a letter TLD, a dotted IPv4 address, or `localhost`
+ * - port must be a number from 1 to 65535 (input is limited to 5 digits)
+ * - mount path must not be blank
+ *
+ * A preview of the final URL is shown once all three are valid, and a warning is shown while
+ * HTTP is selected.
  *
  * @param initial The starting configuration to display in the fields.
  * @param onSave Callback triggered when the user saves a valid configuration.
@@ -396,6 +403,7 @@ private fun outlinedFieldColors() = OutlinedTextFieldDefaults.colors(
     errorContainerColor = Color(0xFF0F172A),
 )
 
+/** Android Studio preview of [SetupScreen] with empty fields. */
 @Preview(showBackground = true)
 @Composable
 fun SetupScreenPreview() {

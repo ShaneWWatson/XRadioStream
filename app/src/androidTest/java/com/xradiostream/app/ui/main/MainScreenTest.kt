@@ -7,6 +7,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
+/** Instrumented UI tests for [MainScreen] without a playback service connection. */
 class MainScreenTest {
 
     @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
@@ -16,6 +17,7 @@ class MainScreenTest {
         composeTestRule.setContent { MainScreen(mediaController = null) }
     }
 
+    /** The app name header is shown even when no controller is connected. */
     @Test
     fun appName_exists() {
         composeTestRule.onNodeWithText("XRadioStream").assertExists()

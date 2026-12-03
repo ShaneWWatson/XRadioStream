@@ -21,10 +21,14 @@ import kotlinx.coroutines.flow.map
 /**
  * Configuration for an audio stream.
  *
+ * Values are stored as entered. [port] is a string because it comes straight from a text field;
+ * the setup screen checks it is a number from 1 to 65535 before saving.
+ *
  * @property useHttps Whether to use SSL/TLS for the connection.
  * @property host The domain name or IP address of the stream server.
  * @property port The network port to connect to.
- * @property mountPath The specific path or mount point on the server (e.g., "stream").
+ * @property mountPath The path or mount point on the server (e.g., "stream"). A leading "/" is
+ * optional; [url] removes it.
  */
 data class StreamConfig(
     val useHttps: Boolean = false,
@@ -33,7 +37,7 @@ data class StreamConfig(
     val mountPath: String = "stream",
 ) {
     /**
-     * The fully constructed URL for the stream.
+     * The fully constructed URL for the stream, in the form `scheme://host:port/path`.
      */
     val url: String get() {
         val scheme = if (useHttps) "https" else "http"
@@ -54,7 +58,11 @@ private val KEY_PORT = stringPreferencesKey("port")
 private val KEY_MOUNT_PATH = stringPreferencesKey("mount_path")
 
 /**
- * Extension to provide a single instance of DataStore.
+ * The app's single Preferences [DataStore], stored in the file `stream_config`.
+ *
+ * On first access it runs a one-time [DataMigration] that copies host, port, mount path and
+ * protocol from the legacy `stream_config_secure` [EncryptedSharedPreferences] file, if present.
+ * The `migrated_from_encrypted` flag stops the migration from running again.
  */
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "stream_config",
@@ -113,7 +121,11 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 object StreamConfigStore {
 
     /**
-     * Loads the [StreamConfig] from [DataStore].
+     * Returns a [Flow] that emits the saved [StreamConfig] and again on every change.
+     *
+     * Read errors ([IOException]) emit an empty (default) configuration instead of failing.
+     *
+     * @param context Any context; the application DataStore is used.
      */
     fun load(context: Context): Flow<StreamConfig> = context.dataStore.data
         .catch { exception ->
@@ -133,7 +145,10 @@ object StreamConfigStore {
         }
 
     /**
-     * Saves the provided [config] to [DataStore].
+     * Saves [config] to [DataStore], replacing the previous values.
+     *
+     * @param context Any context; the application DataStore is used.
+     * @param config The configuration to store.
      */
     suspend fun save(context: Context, config: StreamConfig) {
         context.dataStore.edit { preferences ->
@@ -146,7 +161,10 @@ object StreamConfigStore {
     }
 
     /**
-     * Checks if a valid stream configuration has been saved.
+     * Returns `true` if the saved configuration has a host, port and mount path
+     * (see [StreamConfig.isComplete]).
+     *
+     * @param context Any context; the application DataStore is used.
      */
     suspend fun isConfigured(context: Context): Boolean = load(context).map { it.isComplete }.first()
 }
