@@ -13,8 +13,15 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * ViewModel for the [MainActivity].
- * Manages the connection to the [PlaybackService] and holds the [MediaController] state.
+ * ViewModel for [MainActivity].
+ *
+ * Owns the connection between the UI and [PlaybackService]. It builds a [MediaController]
+ * asynchronously, exposes it as Compose state through [mediaController], and releases it when
+ * the UI stops or the ViewModel is cleared.
+ *
+ * Typical use from the activity:
+ * - call [connectToService] in `onStart`
+ * - call [releaseController] in `onStop`
  */
 class MainViewModel : ViewModel() {
 
@@ -25,14 +32,27 @@ class MainViewModel : ViewModel() {
 	private var controllerFuture: ListenableFuture<MediaController>? = null
 
 	/**
-	 * The [MediaController] used to interact with the playback service.
-	 * This is null until the service is connected.
+	 * The [MediaController] used to send commands (play, pause, stop) to [PlaybackService] and to
+	 * read its playback state.
+	 *
+	 * Backed by Compose state, so composables that read it recompose when it changes.
+	 * It is `null` until [connectToService] completes, after a failed connection, and after
+	 * [releaseController].
 	 */
 	var mediaController by mutableStateOf<MediaController?>(null)
 		private set
 
 	/**
-	 * Establishes a connection to the [PlaybackService].
+	 * Starts an asynchronous connection to [PlaybackService].
+	 *
+	 * When the connection completes, [mediaController] is set on the main thread. If it fails,
+	 * the error is logged, the pending connection is cleaned up, and [mediaController] stays
+	 * `null` so a later call can retry.
+	 *
+	 * Calling this while a connection is pending or already established does nothing.
+	 *
+	 * @param context Context used to build the [SessionToken] and controller. An application or
+	 * activity context both work; it is not stored by this ViewModel.
 	 */
 	fun connectToService(context: Context) {
 		if (controllerFuture != null) return
@@ -58,7 +78,11 @@ class MainViewModel : ViewModel() {
 	}
 
 	/**
-	 * Disconnects from the [PlaybackService] and releases the controller.
+	 * Disconnects from [PlaybackService] and releases the [MediaController].
+	 *
+	 * This cancels a pending connection or releases an established one, then resets
+	 * [mediaController] to `null`. Playback itself keeps running in the service, so audio
+	 * continues in the background. Safe to call when not connected.
 	 */
 	fun releaseController() {
 		controllerFuture?.let { future ->
@@ -68,6 +92,10 @@ class MainViewModel : ViewModel() {
 		}
 	}
 
+	/**
+	 * Releases the controller as a fallback when the ViewModel is destroyed, in case the
+	 * activity did not already call [releaseController].
+	 */
 	override fun onCleared() {
 		super.onCleared()
 		// Although the controller is usually released in Activity.onStop,
