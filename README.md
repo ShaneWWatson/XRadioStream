@@ -48,12 +48,13 @@ source of truth.
 | --- | --- | --- |
 | Language | Kotlin | 2.5.0 |
 | Build | Android Gradle Plugin | 9.5.3 |
-| Build | Gradle wrapper | 9.9.3 |
+| Build | Gradle wrapper | 9.9.4 |
 | UI | Jetpack Compose BOM (Material 3) | 2026.12.00 |
 | Navigation | Navigation 3 | 1.2.2 |
-| Media | Media3 (ExoPlayer, Session) | 1.11.1 |
+| Media | Media3 (ExoPlayer, Session) | 1.11.2 |
 | Storage | DataStore Preferences | 1.3.0 |
-| Security | AndroidX Security Crypto | 1.1.0 |
+| Security | AndroidX Security Crypto (legacy migration only) | 1.1.0 |
+| Core / Activity | AndroidX Core / Activity Compose | 1.20.0 / 1.13.1 |
 | Lifecycle | AndroidX Lifecycle | 2.11.1 |
 
 | SDK setting | Value |
@@ -128,6 +129,7 @@ signing config that is not committed.
    | Playing Live | Audio is playing |
    | Paused | The stream is loaded but not playing |
    | Stream Ended | The server closed the stream |
+   | Stream Error — Tap Play to Retry | Playback failed; tap Play to reconnect |
 
 5. Leave the app or lock the screen. Playback continues, and you can pause or resume from the
    notification or lock screen. Swiping the app away from recents keeps the stream playing; if
@@ -141,10 +143,10 @@ The stream URL is built from four values you enter in the app:
 
 | Field | Example | Rules |
 | --- | --- | --- |
-| Protocol | HTTPS | HTTP (the default) or HTTPS. A warning is shown while HTTP is selected. |
-| Stream address | `radio.example.com`, `192.168.1.50` | A domain name with a letter TLD, an IPv4 address, or `localhost`. |
+| Protocol | HTTPS | HTTPS (the default) or HTTP. A warning is shown while HTTP is selected. |
+| Stream address | `radio.example.com`, `192.168.1.50` | A domain name with a letter TLD, a valid IPv4 address (`0..255`), or `localhost` (max 253 chars). |
 | Port | `8000` | A number from 1 to 65535. Icecast's default is 8000. |
-| Mount point / path | `stream` | Required. Defaults to `stream`. A leading `/` is optional. |
+| Mount point / path | `stream` | Required and non-empty after stripping leading `/`. Valid RFC 3986 path/query characters only; no whitespace, control characters, `#`, `\`, or `..` segments. Defaults to `stream`. |
 
 Those combine to a URL such as `https://radio.example.com:8000/stream`, which the setup screen
 previews once every field is valid. The values are saved with DataStore in a file named
@@ -172,8 +174,25 @@ consider restricting cleartext to specific domains:
 
 ### Backups
 
-`android:allowBackup` is `false`, so app settings are not included in Android cloud backups or
-device-to-device transfers.
+`android:allowBackup` is `false`, and both [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)
+and [`backup_rules.xml`](app/src/main/res/xml/backup_rules.xml) explicitly exclude all app data from
+cloud backups and device-to-device transfers.
+
+### Security
+
+- **Exported `MediaSessionService` hardening:** `PlaybackService` restricts external controllers
+  (controllers with a different UID than the app) from calling `setMediaItem` or modifying the
+  playlist, preventing confused-deputy SSRF against LAN or loopback targets.
+- **HTTP/HTTPS-only transport & redirect protection:** `ExoPlayer` uses `DefaultHttpDataSource`
+  directly (blocking `file://` and `content://` schemes) with cross-protocol redirects disabled
+  to prevent HTTPS-to-HTTP downgrade redirects.
+- **Input validation:** `StreamConfigValidator` validates hostnames, strict IPv4 octets, port
+  ranges, and mount paths (rejecting whitespace, control characters, and `..` traversal).
+- **Legacy migration cleanup:** Legacy `EncryptedSharedPreferences` files are migrated once and
+  deleted afterward; fresh installs do not create unused Keystore keys.
+- **Transitive dependency pins:** `settings.gradle.kts` pins vulnerable transitive Netty
+  (`4.1.142.Final`), Bouncy Castle (`1.87`), and Guava (`33.8.0`) versions across build and app
+  configurations.
 
 ## Development
 
@@ -221,23 +240,29 @@ XRadioStream/
 ├── app/
 │   ├── build.gradle.kts                 App module build script
 │   ├── proguard-rules.pro               R8 rules for release builds
-│   └── src/main/
-│       ├── AndroidManifest.xml          Permissions, activity and playback service
-│       ├── java/com/xradiostream/app/
-│       │   ├── MainActivity.kt          Entry point, permissions, service lifecycle
-│       │   ├── MainViewModel.kt         Connects the UI to PlaybackService
-│       │   ├── PlaybackService.kt       Media3 session service with ExoPlayer
-│       │   ├── Navigation.kt            Navigation 3 graph (Setup and Main screens)
-│       │   ├── NavigationKeys.kt        Navigation destinations
-│       │   ├── data/StreamConfig.kt     StreamConfig model and DataStore persistence
-│       │   ├── theme/                   Material 3 colors, typography and theme
-│       │   └── ui/
-│       │       ├── main/MainScreen.kt   Playback screen
-│       │       └── setup/SetupScreen.kt Server setup screen
-│       └── res/
-│           ├── values/strings.xml       UI and status strings
-│           └── xml/                     Network security, backup and data rules
-│   └── src/androidTest/                 Instrumented Compose UI tests
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml          Permissions, activity and playback service
+│       │   ├── java/com/xradiostream/app/
+│       │   │   ├── MainActivity.kt          Entry point, permissions, service lifecycle
+│       │   │   ├── MainViewModel.kt         Connects the UI to PlaybackService
+│       │   │   ├── PlaybackService.kt       Media3 session service with ExoPlayer
+│       │   │   ├── Navigation.kt            Navigation 3 graph (Setup and Main screens)
+│       │   │   ├── NavigationKeys.kt        Navigation destinations
+│       │   │   ├── data/
+│       │   │   │   ├── StreamConfig.kt      StreamConfig model and DataStore persistence
+│       │   │   │   └── StreamConfigValidator.kt  Host, port, and mount path validation
+│       │   │   ├── theme/                   Material 3 colors, typography and theme
+│       │   │   └── ui/
+│       │   │       ├── main/
+│       │   │       │   ├── MainScreen.kt    Playback screen
+│       │   │       │   └── StreamStatus.kt     StreamStatus mapping
+│       │   │       └── setup/SetupScreen.kt Server setup screen
+│       │   └── res/
+│       │       ├── values/strings.xml       UI and status strings
+│       │       └── xml/                     Network security, backup and data rules
+│       ├── test/                            Local JVM unit tests
+│       └── androidTest/                     Instrumented Compose UI tests
 ├── gradle/
 │   ├── libs.versions.toml               Version catalog (all dependency versions)
 │   └── wrapper/                         Gradle wrapper
@@ -276,14 +301,14 @@ XRadioStream/
 
 ## Testing
 
-Test dependencies (JUnit 4, coroutines-test, AndroidX Test, Espresso, Compose UI test) are
-declared. Right now there is one instrumented Compose test, `MainScreenTest`, and no local unit
-tests.
+Local JVM unit tests live under `app/src/test` (`StreamConfigTest`, `PlaybackUiStateTest`) and
+instrumented Compose UI tests live under `app/src/androidTest` (`MainScreenTest`).
 
 ```bash
-./gradlew test                   # local unit tests (app/src/test)
+./gradlew testDebugUnitTest      # local unit tests (app/src/test)
 ./gradlew connectedAndroidTest   # instrumented tests on a device (app/src/androidTest)
-./gradlew lint                   # Android Lint
+./gradlew lintDebug              # Android Lint
+./gradlew spotlessCheck          # formatting and style check
 ```
 
 ## Troubleshooting

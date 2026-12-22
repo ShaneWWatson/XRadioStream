@@ -1,8 +1,8 @@
 [versions]
 androidGradlePlugin = "9.5.3"
-androidxCore = "1.19.1"
+androidxCore = "1.20.0"
 androidxLifecycle = "2.11.1"
-androidxActivity = "1.13.0"
+androidxActivity = "1.13.1"
 androidxComposeBom = "2026.12.00"
 androidxTest = "1.7.0"
 androidxTestExt = "1.3.0"
@@ -13,8 +13,7 @@ junit = "4.13.2"
 kotlin = "2.5.0"
 materialIconsCore = "1.7.8"
 nav3Core = "1.2.2"
-lifecycleViewmodelNav3 = "2.11.1"
-media3 = "1.11.1"
+media3 = "1.11.2"
 androidxSecurity = "1.1.0"
 datastore = "1.3.0"
 ktlint = "1.8.0"
@@ -22,7 +21,6 @@ spotless = "8.12.0"
 
 [libraries]
 material-icons-core = { module = "androidx.compose.material:material-icons-core", version.ref = "materialIconsCore" }
-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIconsCore" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "androidxComposeBom" }
@@ -32,7 +30,6 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
-androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidxLifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidxLifecycle" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTest" }
@@ -43,7 +40,6 @@ junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "nav3Core" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "nav3Core" }
-androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidxLifecycle" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 androidx-media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "androidxSecurity" }

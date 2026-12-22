@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.CancellationException
 
 /**
  * ViewModel for [MainActivity].
@@ -57,23 +58,29 @@ class MainViewModel : ViewModel() {
     fun connectToService(context: Context) {
         if (controllerFuture != null) return
 
+        val appContext = context.applicationContext
         val sessionToken =
-            SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val future = MediaController.Builder(context, sessionToken).buildAsync()
+            SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
+        val future = MediaController.Builder(appContext, sessionToken).buildAsync()
 
         controllerFuture = future
         future.addListener(
             {
+                if (controllerFuture !== future || future.isCancelled) return@addListener
                 try {
                     mediaController = future.get()
+                } catch (_: CancellationException) {
+                    // Connection was cancelled before completion
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to connect to PlaybackService", e)
                     // Clean up the future on failure to allow for retry attempts
                     MediaController.releaseFuture(future)
-                    controllerFuture = null
+                    if (controllerFuture === future) {
+                        controllerFuture = null
+                    }
                 }
             },
-            ContextCompat.getMainExecutor(context),
+            ContextCompat.getMainExecutor(appContext),
         )
     }
 
@@ -97,7 +104,6 @@ class MainViewModel : ViewModel() {
      * activity did not already call [releaseController].
      */
     override fun onCleared() {
-        super.onCleared()
         // Although the controller is usually released in Activity.onStop,
         // we release it here as a fallback.
         releaseController()

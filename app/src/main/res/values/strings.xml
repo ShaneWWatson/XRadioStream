@@ -9,6 +9,29 @@
     <string name="status_ended">Stream Ended</string>
     <string name="status_ready">Ready to Play</string>
     <string name="status_disconnected">Disconnected</string>
+    <string name="status_error">Stream Error &#8212; Tap Play to Retry</string>
+
+    <string name="cd_change_server">Change server</string>
+    <string name="cd_app_logo">XRadioStream logo</string>
+    <string name="cd_play">Play stream</string>
+    <string name="cd_pause">Pause stream</string>
+
+    <string name="setup_subtitle">STREAM SETUP</string>
+    <string name="setup_protocol_label">PROTOCOL</string>
+    <string name="setup_protocol_http">HTTP</string>
+    <string name="setup_protocol_https">HTTPS</string>
+    <string name="setup_http_warning">Insecure connection. Use HTTPS if supported by your provider.</string>
+    <string name="setup_address_label">STREAM ADDRESS</string>
+    <string name="setup_address_placeholder">e.g. 192.168.1.1</string>
+    <string name="setup_address_error">Enter a valid host or IPv4 address</string>
+    <string name="setup_port_label">PORT</string>
+    <string name="setup_port_placeholder">e.g. 8000</string>
+    <string name="setup_port_error">Enter a valid port (1&#8211;65535)</string>
+    <string name="setup_mount_label">MOUNT POINT / PATH</string>
+    <string name="setup_mount_placeholder">e.g. stream</string>
+    <string name="setup_mount_error">Enter a valid mount path without spaces or invalid characters</string>
+    <string name="setup_url_preview_label">STREAM URL PREVIEW</string>
+    <string name="setup_save_button">Start Listening</string>
 
     <string name="perm_notification_needed">Notification permission is needed to show lockscreen controls.</string>
     <string name="perm_local_network_needed">Local network permission is needed to connect to local stream servers.</string>

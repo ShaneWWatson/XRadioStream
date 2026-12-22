@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.xradiostream.app.data.StreamConfigStore
 import com.xradiostream.app.theme.XRadioStreamTheme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -29,14 +30,23 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+    }
+
     private val viewModel: MainViewModel by viewModels()
+    private var connectJob: Job? = null
 
     private val permissionsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { permissions ->
-        val notificationsGranted = permissions[Manifest.permission.POST_NOTIFICATIONS] ?: true
+        val notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions[Manifest.permission.POST_NOTIFICATIONS] ?: true
+        } else {
+            true
+        }
         val localNetworkGranted = if (Build.VERSION.SDK_INT >= 37) {
-            permissions["android.permission.ACCESS_LOCAL_NETWORK"] ?: true
+            permissions[PERMISSION_ACCESS_LOCAL_NETWORK] ?: true
         } else {
             true
         }
@@ -86,9 +96,10 @@ class MainActivity : ComponentActivity() {
         }
 
         if (Build.VERSION.SDK_INT >= 37) {
-            val localNetworkPermission = "android.permission.ACCESS_LOCAL_NETWORK"
-            if (ContextCompat.checkSelfPermission(this, localNetworkPermission) != PackageManager.PERMISSION_GRANTED) {
-                permissionsToRequest.add(localNetworkPermission)
+            if (ContextCompat.checkSelfPermission(this, PERMISSION_ACCESS_LOCAL_NETWORK) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                permissionsToRequest.add(PERMISSION_ACCESS_LOCAL_NETWORK)
             }
         }
 
@@ -101,15 +112,18 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         // Connect only if the stream is already configured
-        lifecycleScope.launch {
+        connectJob?.cancel()
+        connectJob = lifecycleScope.launch {
             if (StreamConfigStore.isConfigured(this@MainActivity)) {
                 viewModel.connectToService(this@MainActivity)
             }
         }
     }
 
-    /** Releases the controller. Playback continues in the service. */
+    /** Cancels any pending connection check and releases the controller. Playback continues in the service. */
     override fun onStop() {
+        connectJob?.cancel()
+        connectJob = null
         viewModel.releaseController()
         super.onStop()
     }

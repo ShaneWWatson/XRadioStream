@@ -22,4 +22,10 @@ class MainScreenTest {
     fun appName_exists() {
         composeTestRule.onNodeWithText("XRadioStream").assertExists()
     }
+
+    /** The disconnected status is shown when no controller is connected. */
+    @Test
+    fun disconnectedStatus_exists() {
+        composeTestRule.onNodeWithText("Disconnected").assertExists()
+    }
 }

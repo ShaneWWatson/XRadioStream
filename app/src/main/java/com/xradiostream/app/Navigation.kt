@@ -1,16 +1,11 @@
 package com.xradiostream.app
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -25,7 +20,7 @@ import kotlinx.coroutines.launch
  * Manages the navigation between the Setup and Main playback screens.
  *
  * Shows nothing until the saved [com.xradiostream.app.data.StreamConfig] has loaded. It then
- * starts on [Main] if a complete configuration exists, or on [Setup] otherwise.
+ * starts on [Main] if a valid configuration exists, or on [Setup] otherwise.
  *
  * @param mediaController The controller used to interact with the playback service.
  * @param onServiceConnect Callback to trigger the initial connection to the playback service.
@@ -40,13 +35,17 @@ fun MainNavigation(mediaController: MediaController?, onServiceConnect: () -> Un
     val config = configState ?: return
 
     val startDest: NavKey = remember {
-        if (config.isComplete) Main else Setup(isInitialSetup = true)
+        if (config.isValid) Main else Setup(isInitialSetup = true)
     }
     val backStack = rememberNavBackStack(startDest)
 
     NavDisplay(
         backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
+        onBack = {
+            if (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+        },
         entryProvider = entryProvider {
             entry<Setup> { setup ->
                 val isInitial = setup.isInitialSetup
@@ -56,18 +55,23 @@ fun MainNavigation(mediaController: MediaController?, onServiceConnect: () -> Un
                         scope.launch {
                             StreamConfigStore.save(context, newConfig)
                             if (isInitial) {
-                                backStack.removeLastOrNull()
                                 backStack.add(Main)
+                                if (backStack.size > 1) {
+                                    backStack.removeAt(0)
+                                }
                                 onServiceConnect()
                             } else {
-                                val newItem = MediaItem.Builder()
-                                    .setUri(newConfig.url)
-                                    .setMediaId("xradio_stream")
-                                    .build()
-                                mediaController?.stop()
-                                mediaController?.setMediaItem(newItem)
-                                mediaController?.prepare()
-                                backStack.removeLastOrNull()
+                                val controller = mediaController
+                                if (controller != null) {
+                                    controller.stop()
+                                    controller.setMediaItem(PlaybackService.createMediaItem(context, newConfig))
+                                    controller.prepare()
+                                } else {
+                                    onServiceConnect()
+                                }
+                                if (backStack.size > 1) {
+                                    backStack.removeLastOrNull()
+                                }
                             }
                         }
                     },
@@ -77,7 +81,6 @@ fun MainNavigation(mediaController: MediaController?, onServiceConnect: () -> Un
                 MainScreen(
                     mediaController = mediaController,
                     onOpenSetup = { backStack.add(Setup(isInitialSetup = false)) },
-                    modifier = Modifier.safeDrawingPadding().padding(16.dp),
                 )
             }
         },

@@ -17,7 +17,7 @@ the conventions the code follows, and what a pull request needs before it can be
 
 Follow [Getting started](README.md#getting-started) in the README. In short:
 
-1. Install Android Studio, Android SDK Platform 37 and JDK 17.
+1. Install Android Studio, Android SDK Platform 37.2 and JDK 17 (or 21).
 2. Clone the repository and open it in Android Studio.
 3. Let Gradle sync, then run the `app` configuration.
 
@@ -45,8 +45,9 @@ credentials. They are listed in `.gitignore`.
   [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html)
   (`kotlin.code.style=official` is set in `gradle.properties`). Use Android Studio's
   **Code > Reformat Code** before committing.
-- **Indentation:** Kotlin sources in `app/src` use tabs. Keep whatever the file you are editing
-  already uses, and do not mix reformatting with functional changes in one commit.
+- **Indentation:** Kotlin and Gradle scripts use 4 spaces (no tabs), enforced by `.editorconfig`,
+  ktlint, and Spotless. Run `./gradlew spotlessApply` to format and `./gradlew spotlessCheck` to
+  verify. Do not mix unrelated reformatting with functional changes in one commit.
 - **Compose:** keep composables small and stateless where possible, hoist state to the ViewModel,
   and add `@Preview` functions for new screens.
 - **Strings:** put user-facing text in `res/values/strings.xml`, never hard-coded in Kotlin.
@@ -81,7 +82,7 @@ behavior.
 - Before opening a pull request, run:
 
   ```bash
-  ./gradlew lint test assembleDebug
+  ./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug
   ```
 
 - Test manually on at least one device or emulator. For networking changes, try an HTTP stream,
@@ -90,7 +91,7 @@ behavior.
 ## Pull request checklist
 
 - [ ] The branch is up to date with `main`.
-- [ ] `./gradlew lint test assembleDebug` passes.
+- [ ] `./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug` passes.
 - [ ] New or changed public APIs have KDoc comments.
 - [ ] The README is updated if setup, configuration or behavior changed.
 - [ ] No secrets, server addresses, `local.properties` or IDE files are included.

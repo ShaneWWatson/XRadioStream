@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -45,15 +51,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xradiostream.app.R
 import com.xradiostream.app.data.StreamConfig
+import com.xradiostream.app.data.StreamConfigValidator
+import com.xradiostream.app.theme.Indigo400
+import com.xradiostream.app.theme.Indigo500
+import com.xradiostream.app.theme.Indigo600
+import com.xradiostream.app.theme.Indigo950
+import com.xradiostream.app.theme.Red500
+import com.xradiostream.app.theme.Slate400
+import com.xradiostream.app.theme.Slate500
+import com.xradiostream.app.theme.Slate600
+import com.xradiostream.app.theme.Slate700
+import com.xradiostream.app.theme.Slate800
+import com.xradiostream.app.theme.Slate900
+import com.xradiostream.app.theme.Slate950
 import com.xradiostream.app.theme.XRadioStreamTheme
+import com.xradiostream.app.theme.Yellow400
 
 /**
  * A screen that allows the user to configure the radio stream settings.
  *
- * Validation runs when the user saves:
- * - host must be a domain name with a letter TLD, a dotted IPv4 address, or `localhost`
+ * Validation runs via [StreamConfigValidator] when the user saves:
+ * - host must be a domain name with a letter TLD, a dotted IPv4 address (`0..255`), or `localhost`
  * - port must be a number from 1 to 65535 (input is limited to 5 digits)
- * - mount path must not be blank
+ * - mount path must be a non-empty valid RFC 3986 path without spaces, control characters, or `..`
  *
  * A preview of the final URL is shown once all three are valid, and a warning is shown while
  * HTTP is selected.
@@ -63,26 +83,26 @@ import com.xradiostream.app.theme.XRadioStreamTheme
  */
 @Composable
 fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -> Unit) {
-    var useHttps by remember { mutableStateOf(initial.useHttps) }
-    var host by remember { mutableStateOf(initial.host) }
-    var port by remember { mutableStateOf(initial.port) }
-    var mountPath by remember { mutableStateOf(initial.mountPath) }
-    var showHostError by remember { mutableStateOf(false) }
-    var showPortError by remember { mutableStateOf(false) }
-    var showMountError by remember { mutableStateOf(false) }
+    var useHttps by rememberSaveable { mutableStateOf(initial.useHttps) }
+    var host by rememberSaveable { mutableStateOf(initial.host) }
+    var port by rememberSaveable { mutableStateOf(initial.port) }
+    var mountPath by rememberSaveable { mutableStateOf(initial.mountPath) }
+    var showHostError by rememberSaveable { mutableStateOf(false) }
+    var showPortError by rememberSaveable { mutableStateOf(false) }
+    var showMountError by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    val portValid = port.toIntOrNull()?.let { it in 1..65535 } ?: false
-    val hostRegex = remember {
-        Regex(
-            "^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}|(?:\\d{1,3}\\.){3}\\d{1,3}|localhost$",
-        )
-    }
-    val hostValid = host.isNotBlank() && hostRegex.matches(host.trim())
+    val hostValid = StreamConfigValidator.isValidHost(host)
+    val portValid = StreamConfigValidator.isValidPort(port)
+    val mountValid = StreamConfigValidator.isValidMountPath(mountPath)
 
-    val previewUrl = if (hostValid && portValid && mountPath.isNotBlank()) {
-        val cleanPath = mountPath.removePrefix("/")
-        "${if (useHttps) "https" else "http"}://$host:$port/$cleanPath"
+    val previewUrl = if (hostValid && portValid && mountValid) {
+        StreamConfig(
+            useHttps = useHttps,
+            host = host,
+            port = port,
+            mountPath = mountPath,
+        ).url
     } else {
         null
     }
@@ -91,8 +111,8 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
         focusManager.clearFocus()
         showHostError = !hostValid
         showPortError = !portValid
-        showMountError = mountPath.isBlank()
-        if (!showHostError && !showPortError && !showMountError) {
+        showMountError = !mountValid
+        if (hostValid && portValid && mountValid) {
             onSave(
                 StreamConfig(
                     useHttps = useHttps,
@@ -110,9 +130,9 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0F172A),
-                        Color(0xFF1E1B4B),
-                        Color(0xFF020617),
+                        Slate900,
+                        Indigo950,
+                        Slate950,
                     ),
                 ),
             ),
@@ -121,6 +141,8 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .safeDrawingPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -138,16 +160,16 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                     letterSpacing = 1.5.sp,
                 )
                 Text(
-                    text = "STREAM SETUP",
+                    text = stringResource(id = R.string.setup_subtitle),
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8),
+                    color = Slate400,
                     letterSpacing = 2.sp,
                 )
             }
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF1E293B),
+                color = Slate800,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -157,17 +179,17 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                     // Protocol toggle
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "PROTOCOL",
+                            text = stringResource(id = R.string.setup_protocol_label),
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B),
+                            color = Slate500,
                         )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(8.dp)),
+                                .border(1.dp, Slate700, RoundedCornerShape(8.dp)),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -175,12 +197,16 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .background(
-                                        if (!useHttps) Color(0xFF4F46E5) else Color.Transparent,
+                                        if (!useHttps) Indigo600 else Color.Transparent,
                                     )
+                                    .semantics {
+                                        role = Role.RadioButton
+                                        selected = !useHttps
+                                    }
                                     .clickable { useHttps = false },
                             ) {
                                 Text(
-                                    text = "HTTP",
+                                    text = stringResource(id = R.string.setup_protocol_http),
                                     color = Color.White,
                                     fontWeight = if (!useHttps) FontWeight.SemiBold else FontWeight.Normal,
                                     fontSize = 14.sp,
@@ -190,7 +216,7 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                 modifier = Modifier
                                     .width(1.dp)
                                     .fillMaxHeight()
-                                    .background(Color(0xFF334155)),
+                                    .background(Slate700),
                             )
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -198,12 +224,16 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .background(
-                                        if (useHttps) Color(0xFF4F46E5) else Color.Transparent,
+                                        if (useHttps) Indigo600 else Color.Transparent,
                                     )
+                                    .semantics {
+                                        role = Role.RadioButton
+                                        selected = useHttps
+                                    }
                                     .clickable { useHttps = true },
                             ) {
                                 Text(
-                                    text = "HTTPS",
+                                    text = stringResource(id = R.string.setup_protocol_https),
                                     color = Color.White,
                                     fontWeight = if (useHttps) FontWeight.SemiBold else FontWeight.Normal,
                                     fontSize = 14.sp,
@@ -220,12 +250,12 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "⚠️",
+                                    text = "\u26A0\uFE0F",
                                     fontSize = 14.sp,
                                 )
                                 Text(
-                                    text = "Insecure connection. Use HTTPS if supported by your provider.",
-                                    color = Color(0xFFFACC15),
+                                    text = stringResource(id = R.string.setup_http_warning),
+                                    color = Yellow400,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                 )
@@ -236,10 +266,10 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                     // Address field
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "STREAM ADDRESS",
+                            text = stringResource(id = R.string.setup_address_label),
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B),
+                            color = Slate500,
                         )
                         OutlinedTextField(
                             value = host,
@@ -247,10 +277,20 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                 host = it
                                 showHostError = false
                             },
-                            placeholder = { Text("e.g. 192.168.1.1", color = Color(0xFF475569)) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.setup_address_placeholder),
+                                    color = Slate600,
+                                )
+                            },
                             isError = showHostError,
                             supportingText = if (showHostError) {
-                                { Text("Enter a valid host or IP address", color = Color(0xFFEF4444)) }
+                                {
+                                    Text(
+                                        text = stringResource(id = R.string.setup_address_error),
+                                        color = Red500,
+                                    )
+                                }
                             } else {
                                 null
                             },
@@ -267,10 +307,10 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                     // Port field
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "PORT",
+                            text = stringResource(id = R.string.setup_port_label),
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B),
+                            color = Slate500,
                         )
                         OutlinedTextField(
                             value = port,
@@ -278,10 +318,20 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                 port = new.filter { it.isDigit() }.take(5)
                                 showPortError = false
                             },
-                            placeholder = { Text("e.g. 8000", color = Color(0xFF475569)) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.setup_port_placeholder),
+                                    color = Slate600,
+                                )
+                            },
                             isError = showPortError,
                             supportingText = if (showPortError) {
-                                { Text("Enter a valid port (1–65535)", color = Color(0xFFEF4444)) }
+                                {
+                                    Text(
+                                        text = stringResource(id = R.string.setup_port_error),
+                                        color = Red500,
+                                    )
+                                }
                             } else {
                                 null
                             },
@@ -298,10 +348,10 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                     // Mount Path field
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "MOUNT POINT / PATH",
+                            text = stringResource(id = R.string.setup_mount_label),
                             fontSize = 11.sp,
                             letterSpacing = 1.5.sp,
-                            color = Color(0xFF64748B),
+                            color = Slate500,
                         )
                         OutlinedTextField(
                             value = mountPath,
@@ -309,10 +359,20 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                 mountPath = it
                                 showMountError = false
                             },
-                            placeholder = { Text("e.g. stream", color = Color(0xFF475569)) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.setup_mount_placeholder),
+                                    color = Slate600,
+                                )
+                            },
                             isError = showMountError,
                             supportingText = if (showMountError) {
-                                { Text("Path is required", color = Color(0xFFEF4444)) }
+                                {
+                                    Text(
+                                        text = stringResource(id = R.string.setup_mount_error),
+                                        color = Red500,
+                                    )
+                                }
                             } else {
                                 null
                             },
@@ -331,7 +391,7 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                     AnimatedVisibility(visible = previewUrl != null) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF0F172A),
+                            color = Slate900,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -339,14 +399,14 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    text = "STREAM URL PREVIEW",
+                                    text = stringResource(id = R.string.setup_url_preview_label),
                                     fontSize = 10.sp,
                                     letterSpacing = 1.sp,
-                                    color = Color(0xFF64748B),
+                                    color = Slate500,
                                 )
                                 Text(
                                     text = previewUrl ?: "",
-                                    color = Color(0xFF818CF8),
+                                    color = Indigo400,
                                     fontSize = 13.sp,
                                     fontFamily = FontFamily.Monospace,
                                 )
@@ -362,20 +422,21 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                             .shadow(
                                 8.dp,
                                 RoundedCornerShape(12.dp),
-                                spotColor = Color(0xFF6366F1),
-                                ambientColor = Color(0xFF6366F1),
+                                spotColor = Indigo500,
+                                ambientColor = Indigo500,
                             )
                             .clip(RoundedCornerShape(12.dp))
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFF818CF8), Color(0xFF4F46E5)),
+                                    colors = listOf(Indigo400, Indigo600),
                                 ),
                             )
+                            .semantics { role = Role.Button }
                             .clickable { attemptSave() }
                             .padding(vertical = 16.dp),
                     ) {
                         Text(
-                            text = "Start Listening",
+                            text = stringResource(id = R.string.setup_save_button),
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -394,13 +455,13 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
 private fun outlinedFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White,
     unfocusedTextColor = Color.White,
-    focusedBorderColor = Color(0xFF6366F1),
-    unfocusedBorderColor = Color(0xFF334155),
-    errorBorderColor = Color(0xFFEF4444),
-    cursorColor = Color(0xFF6366F1),
-    focusedContainerColor = Color(0xFF0F172A),
-    unfocusedContainerColor = Color(0xFF0F172A),
-    errorContainerColor = Color(0xFF0F172A),
+    focusedBorderColor = Indigo500,
+    unfocusedBorderColor = Slate700,
+    errorBorderColor = Red500,
+    cursorColor = Indigo500,
+    focusedContainerColor = Slate900,
+    unfocusedContainerColor = Slate900,
+    errorContainerColor = Slate900,
 )
 
 /** Android Studio preview of [SetupScreen] with empty fields. */

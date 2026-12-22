@@ -1,24 +1,8 @@
-# Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in D:\Android\sdk/tools/proguard/proguard-android.txt
-# You can edit the include path and order by changing the proguardFiles
-# directive in build.gradle.kts.
+# Add project specific ProGuard/R8 rules here.
+# Default rules from proguard-android-optimize.txt are applied automatically in release builds.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools-proguard.html
+# For more details, see:
+#   https://developer.android.com/build/shrink-code
 
-# Add any project specific keep rules here:
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
+# Uncomment this to preserve line number information for debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-keepattributes SourceFile

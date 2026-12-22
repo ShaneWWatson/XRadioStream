@@ -41,16 +41,16 @@ include(":app")
 // plugin classpath and configurations. A pin only ever raises a version; it
 // never downgrades one that is already newer.
 // ---------------------------------------------------------------------------
-val patchedNetty = "4.1.141.Final"
+val patchedNetty = "4.1.142.Final"
 val patchedBouncyCastle = "1.87"
-val patchedGuava = "33.7.2"
+val patchedGuava = "33.8.0"
 
 fun isOlderThan(current: String, target: String): Boolean {
-    val a = Regex("\\d+").findAll(current).map { it.value.toInt() }.toList()
-    val b = Regex("\\d+").findAll(target).map { it.value.toInt() }.toList()
+    val a = Regex("\\d+").findAll(current).map { it.value.toLongOrNull() ?: 0L }.toList()
+    val b = Regex("\\d+").findAll(target).map { it.value.toLongOrNull() ?: 0L }.toList()
     for (i in 0 until maxOf(a.size, b.size)) {
-        val x = a.getOrElse(i) { 0 }
-        val y = b.getOrElse(i) { 0 }
+        val x = a.getOrElse(i) { 0L }
+        val y = b.getOrElse(i) { 0L }
         if (x != y) return x < y
     }
     return false

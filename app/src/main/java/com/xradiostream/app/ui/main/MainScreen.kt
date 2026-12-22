@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
@@ -36,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,22 +55,41 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.xradiostream.app.R
+import com.xradiostream.app.theme.Amber500
+import com.xradiostream.app.theme.Emerald500
+import com.xradiostream.app.theme.Indigo400
+import com.xradiostream.app.theme.Indigo500
+import com.xradiostream.app.theme.Indigo600
+import com.xradiostream.app.theme.Indigo950
+import com.xradiostream.app.theme.Red500
+import com.xradiostream.app.theme.Slate400
+import com.xradiostream.app.theme.Slate600
+import com.xradiostream.app.theme.Slate800
+import com.xradiostream.app.theme.Slate900
+import com.xradiostream.app.theme.Slate950
 import com.xradiostream.app.theme.XRadioStreamTheme
 import kotlin.random.Random
 
 /**
  * The primary playback screen for the application.
- * Displays the current stream status, metadata (title/artist), and playback controls.
- * Includes an animated logo and equalizer that react to the playback state.
+ *
+ * Displays the current stream status, metadata (title/artist), and playback controls. Includes
+ * an animated logo and equalizer that run only while audio is actively playing.
  *
  * The title and artist come from the player's [MediaMetadata]. They start as the default
  * strings set by [com.xradiostream.app.PlaybackService] and update when the stream sends
@@ -80,34 +101,57 @@ import kotlin.random.Random
  * @param modifier Modifier to be applied to the root layout.
  */
 @Composable
-fun MainScreen(mediaController: MediaController?, onOpenSetup: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun MainScreen(mediaController: MediaController?, modifier: Modifier = Modifier, onOpenSetup: () -> Unit = {}) {
     var isPlaying by remember { mutableStateOf(mediaController?.isPlaying ?: false) }
-    var playbackState by remember { mutableStateOf(mediaController?.playbackState ?: Player.STATE_IDLE) }
+    var playbackState by remember { mutableIntStateOf(mediaController?.playbackState ?: Player.STATE_IDLE) }
     var mediaMetadata by remember { mutableStateOf(mediaController?.mediaMetadata ?: MediaMetadata.EMPTY) }
+    var hasError by remember { mutableStateOf(mediaController?.playerError != null) }
 
     DisposableEffect(mediaController) {
-        val controller = mediaController ?: return@DisposableEffect onDispose {}
+        val controller = mediaController
+        if (controller == null) {
+            isPlaying = false
+            playbackState = Player.STATE_IDLE
+            mediaMetadata = MediaMetadata.EMPTY
+            hasError = false
+            return@DisposableEffect onDispose {}
+        }
+
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
             }
+
             override fun onPlaybackStateChanged(state: Int) {
                 playbackState = state
             }
+
             override fun onMediaMetadataChanged(metadata: MediaMetadata) {
                 mediaMetadata = metadata
+            }
+
+            override fun onPlayerErrorChanged(error: PlaybackException?) {
+                hasError = error != null
             }
         }
         controller.addListener(listener)
         isPlaying = controller.isPlaying
         playbackState = controller.playbackState
         mediaMetadata = controller.mediaMetadata
+        hasError = controller.playerError != null
         onDispose {
             controller.removeListener(listener)
         }
     }
 
     val isConnected = mediaController != null
+    val streamStatus = resolveStreamStatus(
+        isConnected = isConnected,
+        isPlaying = isPlaying,
+        playbackState = playbackState,
+        hasError = hasError,
+    )
+    val isActivelyPlaying = streamStatus == StreamStatus.PLAYING
 
     Box(
         modifier = modifier
@@ -115,243 +159,277 @@ fun MainScreen(mediaController: MediaController?, onOpenSetup: () -> Unit = {}, 
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0F172A),
-                        Color(0xFF1E1B4B),
-                        Color(0xFF020617),
+                        Slate900,
+                        Indigo950,
+                        Slate950,
                     ),
                 ),
             ),
-        contentAlignment = Alignment.Center,
     ) {
-        IconButton(
-            onClick = onOpenSetup,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(8.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = "Change Server",
-                tint = Color(0xFF475569),
-            )
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .safeDrawingPadding()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(id = R.string.app_name),
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                letterSpacing = 1.5.sp,
-                modifier = Modifier.padding(bottom = 32.dp),
-            )
-
-            val rotationTransition = rememberInfiniteTransition(label = "logo_rotation")
-            val rotationAngle by rotationTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 10000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
-                label = "rotation",
-            )
-
-            val pulseTransition = rememberInfiniteTransition(label = "logo_pulse")
-            val pulseScale by pulseTransition.animateFloat(
-                initialValue = 1f,
-                targetValue = 1.05f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "pulse",
-            )
-
-            val currentRotation = if (isPlaying) rotationAngle else 0f
-            val currentScale = if (isPlaying && playbackState == Player.STATE_READY) pulseScale else 1f
-
-            Box(
-                contentAlignment = Alignment.Center,
+            IconButton(
+                onClick = onOpenSetup,
                 modifier = Modifier
-                    .size(240.dp)
-                    .graphicsLayer(
-                        scaleX = currentScale,
-                        scaleY = currentScale,
-                    )
-                    .shadow(
-                        elevation = if (isPlaying) 24.dp else 8.dp,
-                        shape = CircleShape,
-                        clip = false,
-                        ambientColor = Color(0xFF6366F1),
-                        spotColor = Color(0xFF6366F1),
-                    )
-                    .background(Color(0xFF1E293B), CircleShape)
+                    .align(Alignment.TopEnd)
                     .padding(8.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .border(2.dp, Color(0xFF475569), CircleShape)
-                        .background(Color.Black),
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.logo),
-                        contentDescription = "App Logo",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .rotate(currentRotation),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(48.dp))
-
-            val statusText = when {
-                !isConnected -> stringResource(id = R.string.status_disconnected)
-                playbackState == Player.STATE_BUFFERING -> stringResource(id = R.string.status_buffering)
-                playbackState == Player.STATE_READY && isPlaying -> stringResource(id = R.string.status_playing)
-                playbackState == Player.STATE_READY -> stringResource(id = R.string.status_paused)
-                playbackState == Player.STATE_ENDED -> stringResource(id = R.string.status_ended)
-                else -> stringResource(id = R.string.status_ready)
-            }
-
-            val statusColor = when {
-                !isConnected -> Color(0xFF94A3B8)
-                playbackState == Player.STATE_BUFFERING -> Color(0xFFF59E0B)
-                playbackState == Player.STATE_READY && isPlaying -> Color(0xFF10B981)
-                else -> Color(0xFF94A3B8)
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(id = R.string.cd_change_server),
+                    tint = Slate600,
+                )
             }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
             ) {
-                val title = mediaMetadata.title?.toString()
-                val artist = mediaMetadata.artist?.toString()
+                Text(
+                    text = stringResource(id = R.string.app_name),
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier.padding(bottom = 32.dp),
+                )
 
-                if (!title.isNullOrBlank()) {
-                    Text(
-                        text = title,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
+                val (currentRotation, currentScale) = if (isActivelyPlaying) {
+                    rememberPlayingLogoMotion()
+                } else {
+                    0f to 1f
                 }
-                if (!artist.isNullOrBlank()) {
-                    Text(
-                        text = artist,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = Color(0xFF94A3B8),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
-                }
-            }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(bottom = 24.dp),
-            ) {
-                if (isConnected && isPlaying && playbackState == Player.STATE_READY) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(240.dp)
+                        .graphicsLayer(
+                            scaleX = currentScale,
+                            scaleY = currentScale,
+                        )
+                        .shadow(
+                            elevation = if (isActivelyPlaying) 24.dp else 8.dp,
+                            shape = CircleShape,
+                            clip = false,
+                            ambientColor = Indigo500,
+                            spotColor = Indigo500,
+                        )
+                        .background(Slate800, CircleShape)
+                        .padding(8.dp),
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
-                            .background(statusColor, CircleShape)
-                            .shadow(8.dp, CircleShape, spotColor = statusColor, ambientColor = statusColor),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                } else if (isConnected && playbackState == Player.STATE_BUFFERING) {
-                    CircularProgressIndicator(
-                        color = statusColor,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .border(2.dp, Slate600, CircleShape)
+                            .background(Color.Black),
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.logo),
+                            contentDescription = stringResource(id = R.string.cd_app_logo),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .rotate(currentRotation),
+                        )
+                    }
                 }
 
-                Text(
-                    text = statusText,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                )
-            }
+                Spacer(modifier = Modifier.height(48.dp))
 
-            AnimatedEqualizer(
-                isPlaying = isConnected && isPlaying && playbackState == Player.STATE_READY,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .padding(horizontal = 48.dp),
-            )
+                val statusText = when (streamStatus) {
+                    StreamStatus.DISCONNECTED -> stringResource(id = R.string.status_disconnected)
+                    StreamStatus.ERROR -> stringResource(id = R.string.status_error)
+                    StreamStatus.BUFFERING -> stringResource(id = R.string.status_buffering)
+                    StreamStatus.PLAYING -> stringResource(id = R.string.status_playing)
+                    StreamStatus.PAUSED -> stringResource(id = R.string.status_paused)
+                    StreamStatus.ENDED -> stringResource(id = R.string.status_ended)
+                    StreamStatus.READY -> stringResource(id = R.string.status_ready)
+                }
 
-            Spacer(modifier = Modifier.height(40.dp))
+                val statusColor = when (streamStatus) {
+                    StreamStatus.ERROR -> Red500
+                    StreamStatus.BUFFERING -> Amber500
+                    StreamStatus.PLAYING -> Emerald500
+                    else -> Slate400
+                }
 
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(80.dp)
-                    .graphicsLayer { alpha = if (isConnected) 1f else 0.4f }
-                    .shadow(16.dp, CircleShape, spotColor = Color(0xFF6366F1), ambientColor = Color(0xFF6366F1))
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(Color(0xFF818CF8), Color(0xFF4F46E5)),
-                            radius = 120f,
-                        ),
-                    )
-                    .clickable(enabled = isConnected) {
-                        mediaController?.let { controller ->
-                            if (controller.isPlaying) {
-                                controller.pause()
-                            } else {
-                                if (controller.playbackState == Player.STATE_IDLE) {
-                                    controller.prepare()
-                                }
-                                controller.play()
-                            }
-                        }
-                    },
-            ) {
-                if (isPlaying && playbackState == Player.STATE_READY) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.wrapContentSize(),
-                    ) {
-                        Box(modifier = Modifier.size(6.dp, 24.dp).background(Color.White, RoundedCornerShape(2.dp)))
-                        Box(modifier = Modifier.size(6.dp, 24.dp).background(Color.White, RoundedCornerShape(2.dp)))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                ) {
+                    val title = mediaMetadata.title?.toString()
+                    val artist = mediaMetadata.artist?.toString()
+
+                    if (!title.isNullOrBlank()) {
+                        Text(
+                            text = title,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Play",
-                        tint = Color.White,
-                        modifier = Modifier.size(40.dp),
+                    if (!artist.isNullOrBlank()) {
+                        Text(
+                            text = artist,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = Slate400,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(bottom = 24.dp),
+                ) {
+                    if (streamStatus == StreamStatus.PLAYING || streamStatus == StreamStatus.ERROR) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(statusColor, CircleShape)
+                                .shadow(8.dp, CircleShape, spotColor = statusColor, ambientColor = statusColor),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    } else if (streamStatus == StreamStatus.BUFFERING) {
+                        CircularProgressIndicator(
+                            color = statusColor,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+
+                    Text(
+                        text = statusText,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (streamStatus == StreamStatus.ERROR) Red500 else Color.White,
+                        textAlign = TextAlign.Center,
                     )
+                }
+
+                AnimatedEqualizer(
+                    isPlaying = isActivelyPlaying,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(60.dp)
+                        .padding(horizontal = 48.dp),
+                )
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                val playPauseDescription = stringResource(
+                    id = if (isActivelyPlaying) R.string.cd_pause else R.string.cd_play,
+                )
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(80.dp)
+                        .graphicsLayer { alpha = if (isConnected) 1f else 0.4f }
+                        .shadow(16.dp, CircleShape, spotColor = Indigo500, ambientColor = Indigo500)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(Indigo400, Indigo600),
+                                radius = 120f,
+                            ),
+                        )
+                        .semantics {
+                            contentDescription = playPauseDescription
+                            role = Role.Button
+                        }
+                        .clickable(enabled = isConnected) {
+                            mediaController?.let { controller ->
+                                if (controller.isPlaying) {
+                                    controller.pause()
+                                } else {
+                                    if (controller.playbackState == Player.STATE_ENDED) {
+                                        controller.seekToDefaultPosition()
+                                    }
+                                    if (controller.playbackState == Player.STATE_IDLE ||
+                                        controller.playbackState == Player.STATE_ENDED ||
+                                        controller.playerError != null
+                                    ) {
+                                        controller.prepare()
+                                    }
+                                    controller.play()
+                                }
+                            }
+                        },
+                ) {
+                    if (isActivelyPlaying) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.wrapContentSize(),
+                        ) {
+                            Box(modifier = Modifier.size(6.dp, 24.dp).background(Color.White, RoundedCornerShape(2.dp)))
+                            Box(modifier = Modifier.size(6.dp, 24.dp).background(Color.White, RoundedCornerShape(2.dp)))
+                        }
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(40.dp),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+@Composable
+private fun rememberPlayingLogoMotion(): Pair<Float, Float> {
+    val rotationTransition = rememberInfiniteTransition(label = "logo_rotation")
+    val rotationAngle by rotationTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 10000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "rotation",
+    )
+
+    val pulseTransition = rememberInfiniteTransition(label = "logo_pulse")
+    val pulseScale by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "pulse",
+    )
+
+    return rotationAngle to pulseScale
+}
+
 /**
  * A visual equalizer animation that reacts to whether audio is currently playing.
+ *
+ * Only runs frame animations while [isPlaying] is `true`, drawing flat idle bars otherwise.
  *
  * @param isPlaying Whether the animation should be active.
  * @param modifier Modifier for the canvas layout.
@@ -359,9 +437,43 @@ fun MainScreen(mediaController: MediaController?, onOpenSetup: () -> Unit = {}, 
 @Composable
 fun AnimatedEqualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
     val barCount = 15
-    val infiniteTransition = rememberInfiniteTransition(label = "equalizer")
+    val barScales = if (isPlaying) {
+        rememberActiveEqualizerScales(barCount)
+    } else {
+        List(barCount) { 0.1f }
+    }
 
-    val animations = (0 until barCount).map { index ->
+    Canvas(modifier = modifier) {
+        val width = size.width
+        val height = size.height
+        val barWidth = (width / barCount) * 0.6f
+        val gap = (width / barCount) * 0.4f
+
+        for (i in 0 until barCount) {
+            val scale = barScales[i]
+            val barHeight = height * scale
+            val x = i * (barWidth + gap) + (gap / 2)
+            val y = height - barHeight
+
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Indigo400,
+                        Indigo600,
+                    ),
+                ),
+                topLeft = Offset(x, y),
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(barWidth / 2, barWidth / 2),
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberActiveEqualizerScales(barCount: Int): List<Float> {
+    val infiniteTransition = rememberInfiniteTransition(label = "equalizer")
+    return (0 until barCount).map { index ->
         val duration = remember { Random.nextInt(400, 700) }
         val delay = remember { Random.nextInt(0, 200) }
         infiniteTransition.animateFloat(
@@ -372,33 +484,7 @@ fun AnimatedEqualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "bar_$index",
-        )
-    }
-
-    Canvas(modifier = modifier) {
-        val width = size.width
-        val height = size.height
-        val barWidth = (width / barCount) * 0.6f
-        val gap = (width / barCount) * 0.4f
-
-        for (i in 0 until barCount) {
-            val scale = if (isPlaying) animations[i].value else 0.1f
-            val barHeight = height * scale
-            val x = i * (barWidth + gap) + (gap / 2)
-            val y = height - barHeight
-
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF818CF8),
-                        Color(0xFF4F46E5),
-                    ),
-                ),
-                topLeft = Offset(x, y),
-                size = Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(barWidth / 2, barWidth / 2),
-            )
-        }
+        ).value
     }
 }
 
