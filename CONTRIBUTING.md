@@ -82,7 +82,7 @@ behavior.
 - Before opening a pull request, run:
 
   ```bash
-  ./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug
+  ./gradlew spotlessCheck lintDebug assembleDebug compileDebugAndroidTestKotlin testDebugUnitTest assembleRelease
   ```
 
 - Test manually on at least one device or emulator. For networking changes, try an HTTP stream,
@@ -91,7 +91,7 @@ behavior.
 ## Pull request checklist
 
 - [ ] The branch is up to date with `main`.
-- [ ] `./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug` passes.
+- [ ] `./gradlew spotlessCheck lintDebug assembleDebug compileDebugAndroidTestKotlin testDebugUnitTest assembleRelease` passes.
 - [ ] New or changed public APIs have KDoc comments.
 - [ ] The README is updated if setup, configuration or behavior changed.
 - [ ] No secrets, server addresses, `local.properties` or IDE files are included.

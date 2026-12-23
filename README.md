@@ -219,8 +219,9 @@ Android Studio picks up automatically.
 ### Continuous integration
 
 Every pull request and every push to `main` runs the [CI workflow](.github/workflows/ci.yml): formatting
-check, Android Lint, debug build and unit tests. [Dependabot](.github/dependabot.yml) opens weekly pull
-requests for outdated Gradle dependencies and GitHub Actions.
+check, Android Lint (warnings as errors), debug and androidTest compilation, unit tests, and
+release R8 build. [Dependabot](.github/dependabot.yml) opens weekly pull requests for outdated
+Gradle dependencies and GitHub Actions.
 
 ## Permissions
 

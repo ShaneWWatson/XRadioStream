@@ -49,6 +49,7 @@ android {
     // Run `./gradlew lintDebug`. Reports land in app/build/reports/lint-results-debug.*
     lint {
         abortOnError = true
+        warningsAsErrors = true
         checkDependencies = true
         htmlReport = true
         sarifReport = true

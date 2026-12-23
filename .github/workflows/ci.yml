@@ -30,6 +30,19 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Install Android SDK Platform 37.2
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          PACKAGES=()
+          [ ! -d "$SDK_ROOT/platforms/android-37.2" ] && PACKAGES+=("platforms;android-37.2")
+          [ ! -d "$SDK_ROOT/build-tools/37.0.0" ] && PACKAGES+=("build-tools;37.0.0")
+          if [ "${#PACKAGES[@]}" -gt 0 ]; then
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "${PACKAGES[@]}"
+          fi
+
       # Also validates the Gradle wrapper jar against known checksums.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -40,11 +53,14 @@ jobs:
       - name: Android Lint
         run: ./gradlew lintDebug
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug
+      - name: Build debug APK and androidTest sources
+        run: ./gradlew assembleDebug compileDebugAndroidTestKotlin
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
+
+      - name: Build release APK (R8)
+        run: ./gradlew assembleRelease
 
       - name: Upload lint report
         if: always()

@@ -28,7 +28,14 @@ spotless {
         endWithNewline()
     }
     format("misc") {
-        target(".gitignore", ".editorconfig", "gradle/*.toml", ".github/**/*.yml")
+        target(
+            ".gitignore",
+            ".gitattributes",
+            ".editorconfig",
+            "gradle.properties",
+            "gradle/*.toml",
+            ".github/**/*.yml",
+        )
         trimTrailingWhitespace()
         endWithNewline()
     }
