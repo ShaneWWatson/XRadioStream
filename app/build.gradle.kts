@@ -51,6 +51,8 @@ android {
         abortOnError = true
         warningsAsErrors = true
         checkDependencies = true
+        // Dependency updates are tracked by Dependabot; don't fail builds when newer versions publish.
+        disable += setOf("GradleDependency", "NewerVersionAvailable")
         htmlReport = true
         sarifReport = true
     }

@@ -46,7 +46,7 @@ source of truth.
 
 | Area | Library | Version |
 | --- | --- | --- |
-| Language | Kotlin | 2.5.0 |
+| Language | Kotlin | 2.4.21 |
 | Build | Android Gradle Plugin | 9.5.3 |
 | Build | Gradle wrapper | 9.9.4 |
 | UI | Jetpack Compose BOM (Material 3) | 2026.12.00 |
