@@ -1,6 +1,6 @@
 # Security Policy
 
-## Supported Versions (all versions)
+## Supported Versions (latest version)
 
 
 | Version | Supported          |
