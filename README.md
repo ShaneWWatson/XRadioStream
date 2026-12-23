@@ -220,8 +220,9 @@ Android Studio picks up automatically.
 
 Every pull request and every push to `main` runs the [CI workflow](.github/workflows/ci.yml): formatting
 check, Android Lint (warnings as errors), debug and androidTest compilation, unit tests, and
-release R8 build. [Dependabot](.github/dependabot.yml) opens weekly pull requests for outdated
-Gradle dependencies and GitHub Actions.
+release R8 build. The [CodeQL workflow](.github/workflows/codeql.yml) scans GitHub Actions and
+Kotlin/Java code for security issues, and [Dependabot](.github/dependabot.yml) opens weekly pull
+requests for outdated Gradle dependencies and GitHub Actions.
 
 ## Permissions
 
