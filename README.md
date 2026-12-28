@@ -224,6 +224,9 @@ release R8 build. The [CodeQL workflow](.github/workflows/codeql.yml) scans GitH
 Kotlin/Java code for security issues, and [Dependabot](.github/dependabot.yml) opens weekly pull
 requests for outdated Gradle dependencies and GitHub Actions.
 
+Kotlin is held below 2.4.30 because CodeQL cannot analyze newer versions yet. The hold is set in
+`gradle/libs.versions.toml` and `.github/dependabot.yml`; lift both once CodeQL supports Kotlin 2.5.
+
 ## Permissions
 
 | Permission | Why it is needed |

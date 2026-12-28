@@ -11,6 +11,14 @@ updates:
         patterns: ["androidx.*"]
       kotlin:
         patterns: ["org.jetbrains.kotlin*", "org.jetbrains.kotlinx*"]
+    # CodeQL fails the build on Kotlin versions newer than it supports (2.4.2x as of CodeQL 2.27.7).
+    # Remove this block, and the pin in gradle/libs.versions.toml, once CodeQL supports Kotlin 2.5:
+    # https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: ["[2.4.30,)"]
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: ["[2.4.30,)"]
 
   - package-ecosystem: github-actions
     directory: /
