@@ -156,7 +156,27 @@ object StreamConfigStore {
      *
      * @param context Any context; the application DataStore is used.
      */
-    fun load(context: Context): Flow<StreamConfig> = context.dataStore.data
+    fun load(context: Context): Flow<StreamConfig> = load(context.dataStore)
+
+    /**
+     * Saves [config] to [DataStore], replacing the previous values.
+     *
+     * @param context Any context; the application DataStore is used.
+     * @param config The configuration to store.
+     */
+    suspend fun save(context: Context, config: StreamConfig) {
+        save(context.dataStore, config)
+    }
+
+    /**
+     * Returns `true` if the saved configuration passes [StreamConfigValidator]
+     * (see [StreamConfig.isValid]).
+     *
+     * @param context Any context; the application DataStore is used.
+     */
+    suspend fun isConfigured(context: Context): Boolean = isConfigured(context.dataStore)
+
+    internal fun load(dataStore: DataStore<Preferences>): Flow<StreamConfig> = dataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(emptyPreferences())
@@ -173,14 +193,8 @@ object StreamConfigStore {
             )
         }
 
-    /**
-     * Saves [config] to [DataStore], replacing the previous values.
-     *
-     * @param context Any context; the application DataStore is used.
-     * @param config The configuration to store.
-     */
-    suspend fun save(context: Context, config: StreamConfig) {
-        context.dataStore.edit { preferences ->
+    internal suspend fun save(dataStore: DataStore<Preferences>, config: StreamConfig) {
+        dataStore.edit { preferences ->
             preferences[KEY_USE_HTTPS] = config.useHttps
             preferences[KEY_HOST] = config.host.trim()
             preferences[KEY_PORT] = config.port.trim()
@@ -189,11 +203,6 @@ object StreamConfigStore {
         }
     }
 
-    /**
-     * Returns `true` if the saved configuration passes [StreamConfigValidator]
-     * (see [StreamConfig.isValid]).
-     *
-     * @param context Any context; the application DataStore is used.
-     */
-    suspend fun isConfigured(context: Context): Boolean = load(context).map { it.isValid }.first()
+    internal suspend fun isConfigured(dataStore: DataStore<Preferences>): Boolean =
+        load(dataStore).map { it.isValid }.first()
 }

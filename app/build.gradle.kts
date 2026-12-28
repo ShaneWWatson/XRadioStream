@@ -19,6 +19,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -53,8 +54,6 @@ android {
         checkDependencies = true
         // Dependency updates are tracked by Dependabot; don't fail builds when newer versions publish.
         disable += setOf("GradleDependency", "NewerVersionAvailable")
-        htmlReport = true
-        sarifReport = true
     }
 }
 

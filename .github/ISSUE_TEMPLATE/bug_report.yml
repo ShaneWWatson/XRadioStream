@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a crash, playback failure, or unexpected behavior
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please remove any private server addresses or credentials
+        before posting.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open XRadioStream
+        2. Configure an HTTP/HTTPS stream
+        3. Tap Play
+    validations:
+      required: true
+
+  - type: input
+    id: android_version
+    attributes:
+      label: Android version and device / emulator
+      placeholder: e.g. Android 17 (API 37), Pixel 9
+    validations:
+      required: true
+
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Stream protocol
+      options:
+        - HTTP
+        - HTTPS
+        - Local / LAN (HTTP)
+        - Local / LAN (HTTPS)
+        - Not applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logcat excerpt (optional)
+      description: Paste any relevant stack traces or Media3 logs (redact private URLs).
+      render: text
