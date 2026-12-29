@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -142,7 +142,6 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
             modifier = Modifier
                 .fillMaxWidth()
                 .safeDrawingPadding()
-                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -187,9 +186,10 @@ fun SetupScreen(initial: StreamConfig = StreamConfig(), onSave: (StreamConfig) -
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.dp)
+                                .height(48.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, Slate700, RoundedCornerShape(8.dp)),
+                                .border(1.dp, Slate700, RoundedCornerShape(8.dp))
+                                .selectableGroup(),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,

@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,8 +24,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -36,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -191,6 +193,7 @@ fun MainScreen(mediaController: MediaController?, modifier: Modifier = Modifier,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(24.dp),
             ) {
                 Text(
@@ -202,20 +205,21 @@ fun MainScreen(mediaController: MediaController?, modifier: Modifier = Modifier,
                     modifier = Modifier.padding(bottom = 32.dp),
                 )
 
-                val (currentRotation, currentScale) = if (isActivelyPlaying) {
+                val logoMotion = if (isActivelyPlaying) {
                     rememberPlayingLogoMotion()
                 } else {
-                    0f to 1f
+                    null
                 }
 
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(240.dp)
-                        .graphicsLayer(
-                            scaleX = currentScale,
-                            scaleY = currentScale,
-                        )
+                        .graphicsLayer {
+                            val scale = logoMotion?.second?.value ?: 1f
+                            scaleX = scale
+                            scaleY = scale
+                        }
                         .shadow(
                             elevation = if (isActivelyPlaying) 24.dp else 8.dp,
                             shape = CircleShape,
@@ -240,7 +244,9 @@ fun MainScreen(mediaController: MediaController?, modifier: Modifier = Modifier,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
-                                .rotate(currentRotation),
+                                .graphicsLayer {
+                                    rotationZ = logoMotion?.first?.value ?: 0f
+                                },
                         )
                     }
                 }
@@ -400,9 +406,9 @@ fun MainScreen(mediaController: MediaController?, modifier: Modifier = Modifier,
 }
 
 @Composable
-private fun rememberPlayingLogoMotion(): Pair<Float, Float> {
-    val rotationTransition = rememberInfiniteTransition(label = "logo_rotation")
-    val rotationAngle by rotationTransition.animateFloat(
+private fun rememberPlayingLogoMotion(): Pair<State<Float>, State<Float>> {
+    val transition = rememberInfiniteTransition(label = "logo_motion")
+    val rotationAngle = transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
@@ -412,8 +418,7 @@ private fun rememberPlayingLogoMotion(): Pair<Float, Float> {
         label = "rotation",
     )
 
-    val pulseTransition = rememberInfiniteTransition(label = "logo_pulse")
-    val pulseScale by pulseTransition.animateFloat(
+    val pulseScale = transition.animateFloat(
         initialValue = 1f,
         targetValue = 1.05f,
         animationSpec = infiniteRepeatable(
@@ -429,10 +434,11 @@ private fun rememberPlayingLogoMotion(): Pair<Float, Float> {
 /**
  * A visual equalizer animation that reacts to whether audio is currently playing.
  *
- * Only runs frame animations while [isPlaying] is `true`, drawing flat idle bars otherwise.
+ * Only runs frame animations while [isPlaying] is `true`, reading animated heights in the draw
+ * phase and caching the bar gradient via [drawWithCache] to avoid per-frame allocations.
  *
  * @param isPlaying Whether the animation should be active.
- * @param modifier Modifier for the canvas layout.
+ * @param modifier Modifier for the equalizer layout.
  */
 @Composable
 fun AnimatedEqualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
@@ -440,51 +446,58 @@ fun AnimatedEqualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
     val barScales = if (isPlaying) {
         rememberActiveEqualizerScales(barCount)
     } else {
-        List(barCount) { 0.1f }
+        null
     }
 
-    Canvas(modifier = modifier) {
-        val width = size.width
-        val height = size.height
-        val barWidth = (width / barCount) * 0.6f
-        val gap = (width / barCount) * 0.4f
+    Box(
+        modifier = modifier.drawWithCache {
+            val barBrush = Brush.verticalGradient(colors = listOf(Indigo400, Indigo600))
+            val barWidth = (size.width / barCount) * 0.6f
+            val gap = (size.width / barCount) * 0.4f
+            val cornerRadius = CornerRadius(barWidth / 2, barWidth / 2)
 
-        for (i in 0 until barCount) {
-            val scale = barScales[i]
-            val barHeight = height * scale
-            val x = i * (barWidth + gap) + (gap / 2)
-            val y = height - barHeight
+            onDrawBehind {
+                val height = size.height
+                for (i in 0 until barCount) {
+                    val scale = barScales?.get(i)?.value ?: 0.1f
+                    val barHeight = height * scale
+                    val x = i * (barWidth + gap) + (gap / 2)
+                    val y = height - barHeight
 
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Indigo400,
-                        Indigo600,
-                    ),
-                ),
-                topLeft = Offset(x, y),
-                size = Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(barWidth / 2, barWidth / 2),
-            )
-        }
-    }
+                    drawRoundRect(
+                        brush = barBrush,
+                        topLeft = Offset(x, y),
+                        size = Size(barWidth, barHeight),
+                        cornerRadius = cornerRadius,
+                    )
+                }
+            }
+        },
+    )
 }
 
 @Composable
-private fun rememberActiveEqualizerScales(barCount: Int): List<Float> {
+private fun rememberActiveEqualizerScales(barCount: Int): List<State<Float>> {
+    val barTimings = remember {
+        IntArray(barCount * 2) { index ->
+            if (index % 2 == 0) Random.nextInt(400, 700) else Random.nextInt(0, 200)
+        }
+    }
     val infiniteTransition = rememberInfiniteTransition(label = "equalizer")
-    return (0 until barCount).map { index ->
-        val duration = remember { Random.nextInt(400, 700) }
-        val delay = remember { Random.nextInt(0, 200) }
+    return List(barCount) { index ->
         infiniteTransition.animateFloat(
             initialValue = 0.1f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = duration, delayMillis = delay, easing = FastOutSlowInEasing),
+                animation = tween(
+                    durationMillis = barTimings[index * 2],
+                    delayMillis = barTimings[index * 2 + 1],
+                    easing = FastOutSlowInEasing,
+                ),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "bar_$index",
-        ).value
+        )
     }
 }
 
